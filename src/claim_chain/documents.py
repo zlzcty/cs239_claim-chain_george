@@ -1,17 +1,25 @@
-"""Local document ingestion and searchable, chunked source evidence."""
+"""Searchable, chunked source evidence from local files, prepared excerpts or URLs."""
 
 from __future__ import annotations
 
 import hashlib
 import importlib
 import json
+import os
 import sqlite3
+import threading
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from functools import partial
 from html.parser import HTMLParser
 from pathlib import Path
 from shutil import copy2
 from typing import Any
 
-from .models import Source
+import httpx
+
+from .corpus import load_corpus
+from .models import Source, SourceList
 
 _SUPPORTED = {".pdf", ".txt", ".html", ".htm", ".md"}
 _CHUNK_SIZE = 3000
@@ -90,19 +98,186 @@ def _source_id(relative: str, content_hash: str) -> str:
     return "doc-" + _digest(f"{relative}\0{content_hash}".encode("utf-8"))[:20]
 
 
-class DocumentStore:
-    """Indexes supported local documents in an archive-local SQLite database."""
+@dataclass(frozen=True)
+class Loaded:
+    """Extracted source text. Each passage is (id or None, locator, text, cited source IDs)."""
 
-    def __init__(self, directory: Path, archive: Path) -> None:
-        self.directory = directory.resolve()
+    passages: list[tuple[str | None, str, str, tuple[str, ...]]]
+    content_hash: str
+    page_count: int = 0
+    blank_pages: int = 0
+    error: str = ""
+    warning: str = ""
+
+
+@dataclass(frozen=True)
+class Entry:
+    source: Source
+    origin: dict[str, str]
+    load: Callable[[], Loaded]
+    eager: bool
+
+
+def _load_file(path: Path, destination: Path) -> Loaded:
+    content_hash = _digest(path.read_bytes())
+    destination.mkdir(parents=True, exist_ok=True)
+    copy = destination / path.name
+    if copy.resolve() != path.resolve():
+        copy2(path, copy)
+    pdf = path.suffix.lower() == ".pdf"
+    try:
+        pages = _extract_text(copy)
+    except Exception as exception:
+        return Loaded([], content_hash, error=f"{type(exception).__name__}: {exception}")
+    passages: list[tuple[str | None, str, str, tuple[str, ...]]] = [
+        (None, f"{page_locator}, chunk {number}", text, ())
+        for page_locator, page_text in pages
+        for number, text in enumerate(_chunks(page_text), 1)
+    ]
+    blank_pages = sum(not text.strip() for _, text in pages) if pdf else 0
+    return Loaded(
+        passages,
+        content_hash,
+        page_count=len(pages),
+        blank_pages=blank_pages,
+        error="No extractable text; file may be scanned or blank." if pdf and not passages else "",
+        warning=f"{blank_pages} PDF page(s) had no extractable text." if blank_pages else "",
+    )
+
+
+_CONTENT_TYPES = {
+    "application/pdf": ".pdf",
+    "text/html": ".html",
+    "application/xhtml+xml": ".html",
+    "text/plain": ".txt",
+    "text/markdown": ".md",
+}
+_MAX_DOWNLOAD = 25_000_000
+
+
+def default_cache() -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "claim-chain"
+
+
+def fetch(url: str, cache: Path) -> Path:
+    """Download a URL once into the shared cache and return the cached file."""
+    folder = cache / _digest(url.encode("utf-8"))[:24]
+    cached = sorted(folder.glob("source.*")) if folder.is_dir() else []
+    if cached:
+        return cached[0]
+    response = httpx.get(url, follow_redirects=True, timeout=30, headers={"User-Agent": "claim-chain/0.1"})
+    response.raise_for_status()
+    if len(response.content) > _MAX_DOWNLOAD:
+        raise ValueError(f"Download exceeds {_MAX_DOWNLOAD} bytes.")
+    content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
+    url_suffix = Path(httpx.URL(url).path).suffix.lower()
+    suffix = _CONTENT_TYPES.get(content_type) or (url_suffix if url_suffix in _SUPPORTED else ".html")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "url.txt").write_text(url, encoding="utf-8")
+    partial = folder / "download.part"
+    partial.write_bytes(response.content)
+    path = folder / f"source{suffix}"
+    partial.replace(path)
+    return path
+
+
+def _load_url(url: str, cache: Path, destination: Path) -> Loaded:
+    try:
+        path = fetch(url, cache)
+    except (httpx.HTTPError, OSError, ValueError) as error:
+        return Loaded([], "", error=f"Fetch failed for {url}: {type(error).__name__}: {error}")
+    return _load_file(path, destination)
+
+
+def _excerpts(source: Source) -> Loaded:
+    return Loaded(
+        [(p.id, p.locator, p.text, p.cites) for p in source.passages],
+        _digest(source.model_dump_json().encode("utf-8")),
+    )
+
+
+class DocumentStore:
+    """Indexes sources in an archive-local SQLite database, loading lazy sources on first use."""
+
+    def __init__(self, archive: Path, entries: Sequence[Entry]) -> None:
         self.archive = archive.resolve()
-        if self.archive == self.directory or self.directory in self.archive.parents:
-            raise ValueError("Archive must be outside the documents directory.")
         self.archive.mkdir(parents=True, exist_ok=True)
         self.database = self.archive / "documents.sqlite3"
+        self._entries = {entry.source.id: entry for entry in entries}
+        if len(self._entries) != len(entries):
+            raise ValueError("Source IDs must be unique.")
+        self.sources = tuple(entry.source for entry in entries)
+        self._lock = threading.Lock()
         self._initialize()
-        self._ingest()
-        self.sources = self._sources()
+        with self._connect() as connection:
+            existing = {row[0] for row in connection.execute("SELECT id FROM sources")}
+            for source_id in existing - self._entries.keys():
+                self._delete(connection, source_id)
+            for entry in entries:
+                if entry.eager:
+                    self._store(connection, entry.source.id, entry.load())
+                else:
+                    connection.execute(
+                        "DELETE FROM sources WHERE id = ? AND chunk_count = 0 AND error != ''",
+                        (entry.source.id,),
+                    )
+                    connection.execute(
+                        "INSERT OR IGNORE INTO sources VALUES (?, '', 0, 0, 0, '', '', 0)",
+                        (entry.source.id,),
+                    )
+
+    @classmethod
+    def from_directory(cls, directory: Path, archive: Path) -> DocumentStore:
+        directory = directory.resolve()
+        resolved = archive.resolve()
+        if resolved == directory or directory in resolved.parents:
+            raise ValueError("Archive must be outside the documents directory.")
+        if not directory.is_dir():
+            raise NotADirectoryError(directory)
+        metadata = _read_metadata(directory)
+        entries: list[Entry] = []
+        for path in sorted(p for p in directory.rglob("*") if p.is_file() and p.suffix.lower() in _SUPPORTED):
+            relative = path.relative_to(directory).as_posix()
+            source_id = _source_id(relative, _digest(path.read_bytes()))
+            details = metadata.get(relative, {})
+            source = Source(
+                id=source_id, title=path.name, edition=str(details.get("edition", path.name)),
+                year=int(details.get("year", 0)), passages=(),
+            )
+            entries.append(Entry(source, {"path": relative}, partial(_load_file, path, resolved / source_id), True))
+        return cls(archive, entries)
+
+    @classmethod
+    def from_corpus(cls, path: Path, archive: Path) -> DocumentStore:
+        """Serve prepared excerpts; each excerpt passage becomes one chunk with its ID and citations."""
+        corpus = load_corpus(path)
+        entries = [
+            Entry(
+                source.model_copy(update={"passages": ()}),
+                {"corpus": path.name},
+                partial(_excerpts, source),
+                True,
+            )
+            for source in corpus.sources
+        ]
+        return cls(archive, entries)
+
+    @classmethod
+    def from_urls(cls, path: Path, archive: Path, cache: Path) -> DocumentStore:
+        """Serve a URL list; each URL is downloaded (or read from cache) on first search or read."""
+        listing = SourceList.model_validate_json(path.read_text(encoding="utf-8"))
+        entries: list[Entry] = []
+        for ref in listing.sources:
+            source_id = ref.id or "url-" + _digest(ref.url.encode("utf-8"))[:12]
+            source = Source(
+                id=source_id, title=ref.title or ref.url, edition=ref.edition or ref.title or ref.url,
+                year=ref.year, passages=(),
+            )
+            destination = archive.resolve() / source_id
+            entries.append(Entry(source, {"url": ref.url}, partial(_load_url, ref.url, cache, destination), False))
+        if not set(listing.seeds) <= {entry.source.id for entry in entries}:
+            raise ValueError("Seeds must name listed source IDs.")
+        return cls(archive, entries)
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database)
@@ -113,138 +288,54 @@ class DocumentStore:
         with self._connect() as connection:
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS sources ("
-                "id TEXT PRIMARY KEY, title TEXT NOT NULL, path TEXT NOT NULL, "
-                "content_hash TEXT NOT NULL, chunk_count INTEGER NOT NULL, "
+                "id TEXT PRIMARY KEY, content_hash TEXT NOT NULL, chunk_count INTEGER NOT NULL, "
                 "page_count INTEGER NOT NULL, blank_pages INTEGER NOT NULL, "
-                "error TEXT NOT NULL, warning TEXT NOT NULL)"
+                "error TEXT NOT NULL, warning TEXT NOT NULL, loaded INTEGER NOT NULL)"
             )
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS chunks ("
                 "id TEXT PRIMARY KEY, source_id TEXT NOT NULL, number INTEGER NOT NULL, "
-                "locator TEXT NOT NULL, text TEXT NOT NULL, UNIQUE(source_id, number))"
+                "locator TEXT NOT NULL, text TEXT NOT NULL, cites TEXT NOT NULL, UNIQUE(source_id, number))"
             )
             connection.execute("CREATE VIRTUAL TABLE IF NOT EXISTS chunk_search USING fts5(chunk_id UNINDEXED, source_id UNINDEXED, text)")
 
-    def _ingest(self) -> None:
-        if not self.directory.is_dir():
-            raise NotADirectoryError(self.directory)
-        with self._connect() as connection:
-            paths = sorted(p for p in self.directory.rglob("*") if p.is_file() and p.suffix.lower() in _SUPPORTED)
-            active_ids = {_source_id(path.relative_to(self.directory).as_posix(), _digest(path.read_bytes())) for path in paths}
-            for path in paths:
-                self._ingest_file(connection, path)
-            existing_ids = {row[0] for row in connection.execute("SELECT id FROM sources")}
-            stale_ids = existing_ids - active_ids
-            for source_id in stale_ids:
-                connection.execute("DELETE FROM chunk_search WHERE source_id = ?", (source_id,))
-                connection.execute("DELETE FROM chunks WHERE source_id = ?", (source_id,))
-                connection.execute("DELETE FROM sources WHERE id = ?", (source_id,))
-
-    def _ingest_file(self, connection: sqlite3.Connection, path: Path) -> None:
-        relative = path.relative_to(self.directory).as_posix()
-        content_hash = _digest(path.read_bytes())
-        source_id = _source_id(relative, content_hash)
-        destination = self.archive / source_id / path.name
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        copy2(path, destination)
-        try:
-            pages = _extract_text(destination)
-            passages = self._make_passages(pages)
-            blank_pages = sum(not text.strip() for _, text in pages) if path.suffix.lower() == ".pdf" else 0
-            error = "No extractable text; file may be scanned or blank." if path.suffix.lower() == ".pdf" and not passages else ""
-            warning = f"{blank_pages} PDF page(s) had no extractable text." if blank_pages else ""
-        except Exception as exception:
-            pages, passages = [], []
-            blank_pages = 0
-            error = f"{type(exception).__name__}: {exception}"
-            warning = ""
-        self._store_source(
-            connection,
-            source_id,
-            path.name,
-            relative,
-            content_hash,
-            len(passages),
-            len(pages),
-            blank_pages,
-            error,
-            warning,
-        )
-        self._store_passages(connection, source_id, passages)
-
     @staticmethod
-    def _make_passages(pages: list[tuple[str, str]]) -> list[tuple[str, str]]:
-        return [
-            (f"{page_locator}, chunk {number}", text)
-            for page_locator, page_text in pages
-            for number, text in enumerate(_chunks(page_text), 1)
-        ]
-
-    @staticmethod
-    def _store_source(
-        connection: sqlite3.Connection,
-        source_id: str,
-        title: str,
-        path: str,
-        content_hash: str,
-        chunk_count: int,
-        page_count: int,
-        blank_pages: int,
-        error: str,
-        warning: str,
-    ) -> None:
-        connection.execute(
-            "INSERT OR REPLACE INTO sources VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (source_id, title, path, content_hash, chunk_count, page_count, blank_pages, error, warning),
-        )
-
-    @staticmethod
-    def _store_passages(
-        connection: sqlite3.Connection,
-        source_id: str,
-        passages: list[tuple[str, str]],
-    ) -> None:
-        connection.execute("DELETE FROM chunks WHERE source_id = ?", (source_id,))
+    def _delete(connection: sqlite3.Connection, source_id: str) -> None:
         connection.execute("DELETE FROM chunk_search WHERE source_id = ?", (source_id,))
-        for number, (locator, text) in enumerate(passages, 1):
-            passage_id = "passage-" + _digest(f"{source_id}\0{number}\0{locator}\0{text}".encode("utf-8"))[:24]
-            connection.execute("INSERT INTO chunks VALUES (?, ?, ?, ?, ?)", (passage_id, source_id, number, locator, text))
-            connection.execute("INSERT INTO chunk_search VALUES (?, ?, ?)", (passage_id, source_id, text))
+        connection.execute("DELETE FROM chunks WHERE source_id = ?", (source_id,))
+        connection.execute("DELETE FROM sources WHERE id = ?", (source_id,))
 
-    def _sources(self) -> tuple[Source, ...]:
-        with self._connect() as connection:
-            rows = connection.execute("SELECT id, title, path FROM sources ORDER BY path").fetchall()
-        metadata = _read_metadata(self.directory)
-        return tuple(
-            Source(
-                id=row["id"],
-                title=row["title"],
-                edition=str(metadata.get(row["path"], {}).get("edition", row["title"])),
-                year=int(metadata.get(row["path"], {}).get("year", 0)),
-                passages=(),
-            )
-            for row in rows
+    def _store(self, connection: sqlite3.Connection, source_id: str, loaded: Loaded) -> None:
+        self._delete(connection, source_id)
+        connection.execute(
+            "INSERT INTO sources VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
+            (source_id, loaded.content_hash, len(loaded.passages), loaded.page_count,
+             loaded.blank_pages, loaded.error, loaded.warning),
         )
+        for number, (given_id, locator, text, cites) in enumerate(loaded.passages, 1):
+            passage_id = given_id or "passage-" + _digest(f"{source_id}\0{number}\0{locator}\0{text}".encode("utf-8"))[:24]
+            connection.execute(
+                "INSERT INTO chunks VALUES (?, ?, ?, ?, ?, ?)",
+                (passage_id, source_id, number, locator, text, json.dumps(list(cites))),
+            )
+            connection.execute("INSERT INTO chunk_search VALUES (?, ?, ?)", (passage_id, source_id, text))
 
     def list_sources(self) -> dict[str, Any]:
         with self._connect() as connection:
-            rows = connection.execute(
-                "SELECT id, path, content_hash, chunk_count, page_count, blank_pages, error, warning "
-                "FROM sources ORDER BY path"
-            ).fetchall()
-        metadata = {
-            row["id"]: {
-                "path": row["path"],
-                "content_hash": row["content_hash"],
-                "chunk_count": row["chunk_count"],
-                "page_count": row["page_count"],
-                "blank_pages": row["blank_pages"],
-                "error": row["error"],
-                "warning": row["warning"],
+            rows = {row["id"]: row for row in connection.execute("SELECT * FROM sources").fetchall()}
+        return {"sources": [
+            {
+                **source.model_dump(mode="json"),
+                "manifest": {
+                    **self._entries[source.id].origin,
+                    "loaded": bool(rows[source.id]["loaded"]),
+                    **{key: rows[source.id][key] for key in (
+                        "content_hash", "chunk_count", "page_count", "blank_pages", "error", "warning",
+                    )},
+                },
             }
-            for row in rows
-        }
-        return {"sources": [{**source.model_dump(mode="json"), "manifest": metadata[source.id]} for source in self.sources]}
+            for source in self.sources
+        ]}
 
     def search_source(self, source_id: str, query: str, limit: int = 5) -> dict[str, Any]:
         self._require_source(source_id)
@@ -269,18 +360,27 @@ class DocumentStore:
             raise ValueError("start and count must be positive.")
         with self._connect() as connection:
             rows = connection.execute(
-                "SELECT id, number, locator, text FROM chunks WHERE source_id = ? AND number >= ? ORDER BY number LIMIT ?",
+                "SELECT id, number, locator, text, cites FROM chunks WHERE source_id = ? AND number >= ? ORDER BY number LIMIT ?",
                 (source_id, start, min(count, 3)),
             ).fetchall()
         passages = [
-            {"id": row["id"], "chunk": row["number"], "locator": row["locator"], "text": row["text"]}
+            {"id": row["id"], "chunk": row["number"], "locator": row["locator"], "text": row["text"],
+             "cites": json.loads(row["cites"])}
             for row in rows
         ]
         return {"source_id": source_id, "passages": passages}
 
     def _require_source(self, source_id: str) -> None:
-        if source_id not in {source.id for source in self.sources}:
+        """Load a lazy source on first use; report a source with no usable text as an error."""
+        if source_id not in self._entries:
             raise KeyError(f"Unknown source: {source_id}")
+        with self._lock, self._connect() as connection:
+            row = connection.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
+            if not row["loaded"]:
+                self._store(connection, source_id, self._entries[source_id].load())
+                row = connection.execute("SELECT * FROM sources WHERE id = ?", (source_id,)).fetchone()
+        if not row["chunk_count"] and row["error"]:
+            raise ValueError(row["error"])
 
     def dispatch(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         if name == "list_sources":

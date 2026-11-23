@@ -35,6 +35,22 @@ class Corpus(Message):
     unavailable: tuple[str, ...] = ()
 
 
+class SourceRef(Message):
+    url: str
+    id: str | None = None
+    title: str = ""
+    edition: str = ""
+    year: int = 0
+
+
+class SourceList(Message):
+    """A URL list: sources are downloaded when an agent first searches or reads them."""
+
+    claim: str = ""
+    seeds: tuple[str, ...] = ()
+    sources: tuple[SourceRef, ...] = Field(min_length=1)
+
+
 class Job(Message):
     source_id: str
     question: str = Field(min_length=1)

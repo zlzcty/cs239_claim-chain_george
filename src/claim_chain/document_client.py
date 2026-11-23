@@ -5,7 +5,7 @@ import sys
 from collections.abc import AsyncIterator, Collection
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -15,12 +15,16 @@ from .models import Passage, Source
 
 
 @asynccontextmanager
-async def connect_documents(directory: Path, archive: Path) -> AsyncIterator[ClientSession]:
-    parameters = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "claim_chain.document_server", "--documents", str(directory.resolve()),
-              "--archive", str(archive.resolve())],
-    )
+async def connect_documents(
+    path: Path, archive: Path, kind: Literal["documents", "corpus", "sources"] = "documents",
+    cache: Path | None = None,
+) -> AsyncIterator[ClientSession]:
+    """Start the MCP document server for a directory, an excerpt corpus or a URL list."""
+    args = ["-m", "claim_chain.document_server", f"--{kind}", str(path.resolve()),
+            "--archive", str(archive.resolve())]
+    if cache is not None:
+        args.extend(["--cache", str(cache.resolve())])
+    parameters = StdioServerParameters(command=sys.executable, args=args)
     async with stdio_client(parameters) as (reader, writer):
         async with ClientSession(reader, writer) as session:
             await session.initialize()
@@ -71,6 +75,7 @@ class DocumentTools:
                     raise ValueError("Invalid passage record.")
                 passage = Passage(
                     id=str(item["id"]), locator=str(item["locator"]), text=str(item["text"]),
+                    cites=tuple(str(target) for target in item.get("cites", [])),
                 )
                 source_id = str(result["source_id"])
                 self.opened.setdefault(source_id, {})[passage.id] = passage

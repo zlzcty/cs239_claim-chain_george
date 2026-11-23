@@ -1,4 +1,4 @@
-"""MCP stdio server for local document evidence."""
+"""MCP stdio server for document, excerpt and URL evidence."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from .documents import DocumentStore
+from .documents import DocumentStore, default_cache
 
 
 def create_server(store: DocumentStore) -> FastMCP:
@@ -33,11 +33,21 @@ def create_server(store: DocumentStore) -> FastMCP:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve a local document archive over MCP stdio.")
-    parser.add_argument("--documents", type=Path, required=True)
+    parser = argparse.ArgumentParser(description="Serve source evidence over MCP stdio.")
+    origin = parser.add_mutually_exclusive_group(required=True)
+    origin.add_argument("--documents", type=Path, help="Directory of local files")
+    origin.add_argument("--corpus", type=Path, help="Prepared excerpt corpus JSON")
+    origin.add_argument("--sources", type=Path, help="URL list JSON, fetched on first use")
     parser.add_argument("--archive", type=Path, required=True)
+    parser.add_argument("--cache", type=Path, default=default_cache())
     args = parser.parse_args()
-    create_server(DocumentStore(args.documents, args.archive)).run(transport="stdio")
+    if args.documents:
+        store = DocumentStore.from_directory(args.documents, args.archive)
+    elif args.corpus:
+        store = DocumentStore.from_corpus(args.corpus, args.archive)
+    else:
+        store = DocumentStore.from_urls(args.sources, args.archive, args.cache)
+    create_server(store).run(transport="stdio")
 
 
 if __name__ == "__main__":

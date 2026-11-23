@@ -15,14 +15,14 @@ Prompts are in [agents/research-lead.md](agents/research-lead.md), [agents/inves
 | Role | Inputs | Tools | Output |
 |---|---|---|---|
 | Research Lead | Claim, source catalog, prior results, limits; later the evidence snapshot | None | `Plan`, then `Draft` |
-| Investigator | Claim, one assigned source, its question, prerequisites' original passages and accepted findings, catalog | Document mode: `list_sources`, `search_source`, `read_source` (assigned source only). Excerpt mode: none | `Investigation` |
-| Reviewer | Claim and evidence-only snapshot; later the exact draft | Document mode, preliminary assessment only: the same three tools, all sources. Final review: none | `Preliminary`, then `Review` |
+| Investigator | Claim, one assigned source, its question, prerequisites' original passages and accepted findings, catalog | `list_sources`, `search_source`, `read_source` (assigned source only) | `Investigation` |
+| Reviewer | Claim and evidence-only snapshot; later the exact draft | Preliminary assessment only: the same three tools, all sources. Final review: none | `Preliminary`, then `Review` |
 
 The runner, not the model, loads the corpus or documents, schedules jobs, enforces dependencies and limits, checks quotes, stores events, writes artifacts, and verifies report and snapshot hashes. Only the Lead role drafts, and only the Reviewer role can approve; the application checks approval against the report and snapshot hashes.
 
 ## Tool loop
 
-In document mode a request with tools loops: the model returns tool calls, the runner executes them through the MCP server, appends the results to that request's own conversation, and calls again. A request allows at most 8 tool rounds, each counted against the call limit. The runner rejects tool calls for sources outside the agent's allowance. An invalid final answer is corrected with the tool transcript kept. Quotes and citations are accepted only for passages opened with `read_source`.
+A request with tools loops: the model returns tool calls, the runner executes them through the MCP server, appends the results to that request's own conversation, and calls again. A request allows at most 8 tool rounds, each counted against the call limit. The runner rejects tool calls for sources outside the agent's allowance. An invalid final answer is corrected with the tool transcript kept. Quotes and citations are accepted only for passages opened with `read_source`.
 
 ## Failures
 
@@ -30,4 +30,4 @@ An Investigator provider or validation failure is recorded against its job. Inde
 
 ## Review
 
-The Reviewer first sees the claim and an evidence-only snapshot with no findings, report or agent-written link rationales, and records an assessment and alternatives. It then reads the exact draft and approves or requests specific corrections. Both records are kept. The Lead's choice of decisive evidence can still bias the first step, so this reduces anchoring without proving independence or truth.
+The Reviewer first sees the claim and an evidence-only snapshot with no findings, report or agent-written link rationales. It may search and read all sources with the document tools, then records an assessment and alternatives. It then reads the exact draft and approves or requests specific corrections. Both records are kept. The Lead's choice of decisive evidence can still bias the first step, so this reduces anchoring without proving independence or truth.

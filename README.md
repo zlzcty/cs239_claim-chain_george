@@ -18,13 +18,13 @@ export OPENAI_MODEL=your-model
 
 Set `OPENAI_BASE_URL` and `OPENAI_MODEL`, or pass `--base-url` and `--model`, to choose any compatible endpoint and model. `--api-key-env` names the environment variable holding that service's key; the default is `API_KEY`. The default endpoint is `https://api.openai.com/v1`.
 
-Each run writes `report.md`, `review.json`, and `ledger.sqlite` under a new `runs/` directory. Verify a report with:
+Each run writes `report.md`, `review.json`, `ledger.sqlite`, `documents.json` and `documents/` under a new `runs/` directory. Verify a report with:
 
 ```sh
 python -m claim_chain --verify runs/<run-id>
 ```
 
-`--claim` is free-form: include the course context, what the claim means, relevant distinctions, investigation scope, and the question you want answered. The agents trace only the sources you give them; they do not search the web or download documents.
+`--claim` is free-form: include the course context, what the claim means, relevant distinctions, investigation scope, and the question you want answered. The agents trace only the sources you give them; they do not search the web. With `--sources`, they fetch only the listed URLs.
 
 ## Full documents
 
@@ -36,6 +36,14 @@ python -m claim_chain.tui --base-url "$OPENAI_BASE_URL" \
   --documents path/to/docs --claim '...'
 ```
 
+`--sources FILE.json` works from a URL list. A URL downloads the first time an agent searches or reads that source, so unchecked sources are never fetched. Downloads are cached in `~/.cache/claim-chain` (`--cache DIR` changes this). PDF, HTML, text and Markdown are supported. A failed download returns an error to the agent, and the run continues. Each source can set `edition` and `year`. The bundled Great Wall list is an example:
+
+```sh
+python -m claim_chain.tui --base-url "$OPENAI_BASE_URL" \
+  --api-key-env API_KEY --model "$OPENAI_MODEL" \
+  --sources src/claim_chain/data/great-wall-urls.json
+```
+
 Investigators and the Reviewer get three tools, served by a local MCP subprocess: `list_sources`, `search_source` (SQLite FTS5 keywords, quoted phrases, `OR`, prefix `*`) and `read_source`. Reading is limited to the assigned document, and a passage can be quoted only after it has been opened. Tool requests and results appear in the TUI "Document tools" tab.
 
 An optional `metadata.json` in the documents directory maps relative file paths to `{"edition": "...", "year": 1923}`. Without it every year is 0 (unknown), so the agents cannot order sources by date, and an earliest source must have a known year.
@@ -44,7 +52,7 @@ This mode has run against a live provider on eight real documents (Aquinas to a 
 
 ## Limits and thinking
 
-Runs are bounded by `--max-calls`, `--max-sources`, `--timeout`, and `--deadline`; defaults are 64 calls, eight sources, 120 seconds per request, and 600 seconds total. Without `--documents`, `--max-calls` must be at least 14: ten calls are reserved for preliminary review and up to two draft/review rounds, including one correction per response. With `--documents`, ten more calls are reserved for review and each source check budgets ten calls. Research admits work only when planning and at least one source check fit with their correction attempts.
+Runs are bounded by `--max-calls`, `--max-sources`, `--timeout`, and `--deadline`; defaults are 64 calls, eight sources, 120 seconds per request, and 600 seconds total. `--max-calls` must be at least 32: ten calls are reserved for preliminary review and up to two draft/review rounds, including one correction per response; ten more are reserved for document review; two are reserved for planning; and each source check budgets ten calls. Research admits work only when planning and at least one source check fit with their correction attempts.
 
 Thinking stays on by default. Reasoning models spend most of a run's time on hidden thinking tokens, and `--no-thinking ROLE` (repeatable) sends `thinking: disabled` for that role on providers that accept it. With `deepseek-v4.1-flash` it cut a run from about 9 to under 3 minutes but made results less reliable (more failed jobs, Reviewer approvals less consistent), so leave it on unless speed matters more than quality.
 
@@ -72,7 +80,7 @@ The corresponding environment variables are `OPENAI_LEAD_MODEL`, `OPENAI_INVESTI
 
 ## Prepared corpus
 
-Without `--documents`, the agents work from a prepared JSON corpus. Use `--corpus path/to/corpus.json`. The fields are `claim`, `seeds` (source IDs to start from), `sources` (records with `id`, `title`, `edition`, `year`, and `passages`), and optional `unavailable` IDs. Each passage has an `id`, `locator`, `text`, and optional `cites` containing source IDs. `--claim` replaces the corpus claim while keeping its sources.
+The default source is the bundled bridge corpus. Use `--corpus path/to/corpus.json` to choose another prepared JSON corpus. Each excerpt passage becomes one readable chunk, and `read_source` returns its `cites`. The fields are `claim`, `seeds` (source IDs to start from), `sources` (records with `id`, `title`, `edition`, `year`, and `passages`), and optional `unavailable` IDs. Each passage has an `id`, `locator`, `text`, and optional `cites` containing source IDs. `--claim` replaces the corpus claim while keeping its sources.
 
 The bundled corpus is fictional and demonstrates conflicting editions and citation chains:
 
@@ -86,7 +94,7 @@ A real-source Great Wall corpus is also included. See [the Great Wall source not
 
 ```sh
 python -m claim_chain.tui --corpus src/claim_chain/data/great-wall.json \
-  --max-calls 28 --max-sources 5
+  --max-calls 80 --max-sources 5
 ```
 
 ## Check provider configuration

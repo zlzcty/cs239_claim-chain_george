@@ -1,15 +1,18 @@
 from claim_chain.provider import ToolSession
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
 import pytest
+from mcp import ClientSession
 from openai import APIConnectionError, APITimeoutError, RateLimitError
 from pydantic import BaseModel
 
 from claim_chain.corpus import citation_cycles, digest, validate_finding, verified_citations
+from claim_chain.document_client import call_document_tool, connect_documents
 from claim_chain.models import (
     Corpus,
     Draft,
@@ -24,7 +27,10 @@ from claim_chain.models import (
     Source,
 )
 from claim_chain.storage import Ledger, verify_review
-from claim_chain.workflow import FINISH_CALL_RESERVE, MIN_CALLS, Audit
+from claim_chain.provider import MAX_CALL_ATTEMPTS
+from claim_chain.workflow import (
+    DOCUMENT_JOB_CALLS, DOCUMENT_REVIEW_RESERVE, FINISH_CALL_RESERVE, MIN_CALLS, Audit,
+)
 
 
 def source(source_id: str, edition: str, cites: tuple[str, ...] = ()) -> Source:
@@ -42,6 +48,28 @@ def source(source_id: str, edition: str, cites: tuple[str, ...] = ()) -> Source:
             ),
         ),
     )
+
+
+@asynccontextmanager
+async def served(tmp_path: Path, prepared: Corpus) -> AsyncIterator[tuple[Corpus, ClientSession]]:
+    """Serve excerpts over MCP; the audited corpus is the catalog without passages, as in the CLI."""
+    path = tmp_path / "corpus.json"
+    path.write_text(prepared.model_dump_json(), encoding="utf-8")
+    async with connect_documents(path, tmp_path / "archive", "corpus") as session:
+        listing = await call_document_tool(session, "list_sources", {})
+        entries = listing["sources"]
+        assert isinstance(entries, list)
+        catalog = tuple(Source.model_validate(entry) for entry in entries)
+        yield prepared.model_copy(update={"sources": catalog}), session
+
+
+async def open_passage(tools: ToolSession | None, source_id: str) -> Passage:
+    assert tools is not None
+    result = json.loads(
+        await tools.execute("read_source", json.dumps({"source_id": source_id, "count": 3}))
+    )
+    first = result["passages"][0]
+    return Passage(id=first["id"], locator=first["locator"], text=first["text"])
 
 
 def test_finding_quotes_must_match_passage_verbatim() -> None:
@@ -97,7 +125,7 @@ class FakeClient:
         source_model = Source.model_validate(source_payload)
         self.payloads[source_model.id] = payload
         assert job_id == f"inspect:{source_model.id}"
-        passage = source_model.passages[0]
+        passage = await open_passage(tools, source_model.id)
         finding = Investigation(
             assessment="supported",
             reasoning=f"Inspected {source_model.id}.",
@@ -140,7 +168,7 @@ class FakeWorkflowClient:
         elif stage == "inspect":
             assert isinstance(payload, dict)
             document = Source.model_validate(payload["source"])
-            passage = document.passages[0]
+            passage = await open_passage(tools, document.id)
             value = Investigation(
                 assessment="supported",
                 reasoning="The located passage states the claim.",
@@ -178,31 +206,31 @@ def test_dispatch_waits_for_prerequisite_and_admission_deduplicates_source(tmp_p
         gamma = source("gamma", "edition C")
         ledger = Ledger(tmp_path / "ledger.sqlite")
         client = FakeClient()
-        audit = Audit(
-            Corpus(claim="Bridge opened", seeds=("alpha",), sources=(alpha, beta, gamma)),
-            client,
-            ledger,
-        )
-        admitted = audit.admit(
-            (
-                Job(source_id="alpha", question="inspect A"),
-                Job(source_id="alpha", question="duplicate A"),
-                Job(source_id="beta", question="inspect B"),
-            ),
-            allowance=3,
-        )
-        await audit.dispatch(
-            (
-                Job(source_id="alpha", question="inspect A"),
-                Job(source_id="beta", question="inspect B", depends_on=("alpha",)),
-                Job(source_id="gamma", question="inspect C"),
+        prepared = Corpus(claim="Bridge opened", seeds=("alpha",), sources=(alpha, beta, gamma))
+        async with served(tmp_path, prepared) as (corpus, session):
+            audit = Audit(corpus, client, ledger, session)
+            admitted = audit.admit(
+                (
+                    Job(source_id="alpha", question="inspect A"),
+                    Job(source_id="alpha", question="duplicate A"),
+                    Job(source_id="beta", question="inspect B"),
+                ),
+                allowance=3,
             )
-        )
+            await audit.dispatch(
+                (
+                    Job(source_id="alpha", question="inspect A"),
+                    Job(source_id="beta", question="inspect B", depends_on=("alpha",)),
+                    Job(source_id="gamma", question="inspect C"),
+                )
+            )
         assert client.payloads["alpha"]["dependencies"] == {}
         assert client.payloads["gamma"]["dependencies"] == {}
+        opened = audit.inspected["alpha"]
+        assert [passage.text for passage in opened.passages] == [alpha.passages[0].text]
         assert client.payloads["beta"]["dependencies"] == {
             "alpha": {
-                "source": alpha.model_dump(),
+                "source": opened.model_dump(),
                 "finding": audit.findings["alpha"].model_dump(),
             }
         }
@@ -225,12 +253,13 @@ def test_dispatch_waits_for_prerequisite_and_admission_deduplicates_source(tmp_p
 def test_review_sequence_uses_evidence_first_and_binds_approved_bytes(tmp_path: Path) -> None:
     async def run() -> tuple[FakeWorkflowClient, list[str]]:
         document = source("alpha", "edition A")
-        corpus = Corpus(claim="The bridge opened in 1920.", seeds=("alpha",), sources=(document,))
+        prepared = Corpus(claim="The bridge opened in 1920.", seeds=("alpha",), sources=(document,))
         ledger = Ledger(tmp_path / "ledger.sqlite")
         client = FakeWorkflowClient()
-        audit = Audit(corpus, client, ledger)
-        await audit.research(max_sources=2, research_calls=16)
-        await audit.finish(tmp_path)
+        async with served(tmp_path, prepared) as (corpus, session):
+            audit = Audit(corpus, client, ledger, session)
+            await audit.research(max_sources=2, research_calls=16)
+            await audit.finish(tmp_path)
         order = [
             row[0]
             for row in ledger.connection.execute(
@@ -315,24 +344,24 @@ async def test_provider_failure_leaves_independent_work_running(
             started.set()
             await asyncio.sleep(0)
             return await super().chat(
-                role, stage, payload, response_type, validator, job_id=job_id
+                role, stage, payload, response_type, validator, job_id=job_id, tools=tools
             )
 
     documents = tuple(source(name, name) for name in ("alpha", "beta", "gamma", "delta"))
     ledger = Ledger(tmp_path / "ledger.sqlite")
+    prepared = Corpus(claim="Bridge opened", seeds=("alpha",), sources=documents)
     try:
         client = FailingClient()
-        audit = Audit(
-            Corpus(claim="Bridge opened", seeds=("alpha",), sources=documents), client, ledger
-        )
-        await audit.dispatch(
-            (
-                Job(source_id="alpha", question="inspect A"),
-                Job(source_id="beta", question="inspect B"),
-                Job(source_id="gamma", question="compare A", depends_on=("alpha",)),
-                Job(source_id="delta", question="compare B", depends_on=("beta",)),
+        async with served(tmp_path, prepared) as (corpus, session):
+            audit = Audit(corpus, client, ledger, session)
+            await audit.dispatch(
+                (
+                    Job(source_id="alpha", question="inspect A"),
+                    Job(source_id="beta", question="inspect B"),
+                    Job(source_id="gamma", question="compare A", depends_on=("alpha",)),
+                    Job(source_id="delta", question="compare B", depends_on=("beta",)),
+                )
             )
-        )
         assert set(audit.findings) == {"beta", "delta"}
         assert "gamma" not in audit.attempted
         records = {
@@ -378,21 +407,19 @@ async def test_dispatch_propagates_cancellation_to_all_workers(tmp_path: Path) -
 
     documents = (source("alpha", "A"), source("beta", "B"))
     ledger = Ledger(tmp_path / "ledger.sqlite")
+    prepared = Corpus(claim="Bridge opened", seeds=("alpha",), sources=documents)
     try:
-        audit = Audit(
-            Corpus(claim="Bridge opened", seeds=("alpha",), sources=documents),
-            WaitingClient(),
-            ledger,
-        )
-        task = asyncio.create_task(
-            audit.dispatch(
-                tuple(Job(source_id=document.id, question="inspect") for document in documents)
+        async with served(tmp_path, prepared) as (corpus, session):
+            audit = Audit(corpus, WaitingClient(), ledger, session)
+            task = asyncio.create_task(
+                audit.dispatch(
+                    tuple(Job(source_id=document.id, question="inspect") for document in documents)
+                )
             )
-        )
-        await asyncio.wait_for(both_started.wait(), timeout=2)
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
+            await asyncio.wait_for(both_started.wait(), timeout=2)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
         assert cancelled == {"inspect:alpha", "inspect:beta"}
         assert not audit.findings
     finally:
@@ -429,11 +456,25 @@ async def test_minimum_budget_covers_research_and_two_reviews_with_all_correctio
     )
     rejection = Review(approved=False, issues=("Clarify uncertainty.",), required_changes=())
     approval = Review(approved=True, issues=(), required_changes=())
-    outputs = iter(
-        text
-        for result in (plan, finding, preliminary, draft, rejection, draft, approval)
-        for text in ("invalid JSON", result.model_dump_json())
-    )
+    def text(content: str) -> dict[str, object]:
+        return {"role": "assistant", "content": content}
+
+    def read(number: int) -> dict[str, object]:
+        arguments = json.dumps({"source_id": document.id})
+        return {"role": "assistant", "content": None, "tool_calls": [{
+            "id": f"read{number}", "type": "function",
+            "function": {"name": "read_source", "arguments": arguments},
+        }]}
+
+    def reply(result: BaseModel, reads: int = 0) -> list[dict[str, object]]:
+        """Tool rounds, then an invalid reply, then the valid one."""
+        return [*map(read, range(reads)), text("invalid JSON"), text(result.model_dump_json())]
+
+    reads = DOCUMENT_JOB_CALLS - MAX_CALL_ATTEMPTS
+    outputs = iter([
+        *reply(plan), *reply(finding, reads), *reply(preliminary, reads),
+        *reply(draft), *reply(rejection), *reply(draft), *reply(approval),
+    ])
 
     def complete(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -443,13 +484,7 @@ async def test_minimum_budget_covers_research_and_two_reviews_with_all_correctio
                 "object": "chat.completion",
                 "created": 0,
                 "model": "test",
-                "choices": [
-                    {
-                        "index": 0,
-                        "finish_reason": "stop",
-                        "message": {"role": "assistant", "content": next(outputs)},
-                    }
-                ],
+                "choices": [{"index": 0, "finish_reason": "stop", "message": next(outputs)}],
             },
         )
 
@@ -463,18 +498,17 @@ async def test_minimum_budget_covers_research_and_two_reviews_with_all_correctio
         max_calls=MIN_CALLS,
     )
     ledger = Ledger(tmp_path / "ledger.sqlite")
+    research_calls = MIN_CALLS - FINISH_CALL_RESERVE - DOCUMENT_REVIEW_RESERVE
+    prepared = Corpus(claim="Bridge opened", seeds=(document.id,), sources=(document,))
     try:
         async with ModelClient(config, sdk_client=sdk, event_callback=ledger.record) as client:
-            audit = Audit(
-                Corpus(claim="Bridge opened", seeds=(document.id,), sources=(document,)),
-                client,
-                ledger,
-            )
-            await audit.research(2, MIN_CALLS - FINISH_CALL_RESERVE)
-            assert set(audit.findings) == {"alpha"}
-            assert MIN_CALLS - client.calls == FINISH_CALL_RESERVE
-            await audit.finish(tmp_path)
-            assert client.calls == MIN_CALLS
+            async with served(tmp_path, prepared) as (corpus, session):
+                audit = Audit(corpus, client, ledger, session)
+                await audit.research(2, research_calls)
+                assert set(audit.findings) == {"alpha"}
+                assert client.calls == research_calls
+                await audit.finish(tmp_path)
+                assert client.calls <= MIN_CALLS
         assert verify_review(tmp_path)
         review = json.loads((tmp_path / "review.json").read_text())
         assert review["report_version"] == 2

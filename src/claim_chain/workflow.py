@@ -18,9 +18,9 @@ from .storage import Ledger
 
 REPORT_ROUNDS = 2
 FINISH_CALL_RESERVE = MAX_CALL_ATTEMPTS * (1 + 2 * REPORT_ROUNDS)
-MIN_CALLS = FINISH_CALL_RESERVE + 2 * MAX_CALL_ATTEMPTS
 DOCUMENT_REVIEW_RESERVE = 10
 DOCUMENT_JOB_CALLS = 10
+MIN_CALLS = FINISH_CALL_RESERVE + DOCUMENT_REVIEW_RESERVE + MAX_CALL_ATTEMPTS + DOCUMENT_JOB_CALLS
 
 
 class AgentClient(Protocol):
@@ -48,16 +48,9 @@ def catalog(corpus: Corpus) -> list[dict[str, object]]:
     ] + [{"id": source_id, "availability": "unavailable"} for source_id in corpus.unavailable]
 
 
-def research_capacity(source_slots: int, call_slots: int) -> int:
-    """Reserve correction attempts for planning and each admitted investigation."""
-    investigation_calls = max(0, call_slots - MAX_CALL_ATTEMPTS)
-    return min(source_slots, 4, investigation_calls // MAX_CALL_ATTEMPTS)
-
-
 class Audit:
     def __init__(
-        self, corpus: Corpus, client: AgentClient, ledger: Ledger,
-        documents: ClientSession | None = None,
+        self, corpus: Corpus, client: AgentClient, ledger: Ledger, documents: ClientSession,
     ) -> None:
         self.documents = documents
         self.research_limit: int | None = None
@@ -77,10 +70,8 @@ class Audit:
         self.research_limit = research_calls
         for wave in range(3):
             remaining = max_sources - len(self.attempted)
-            max_jobs = research_capacity(remaining, research_calls - self.client.calls)
-            if self.documents is not None:
-                available = research_calls - self.client.calls - MAX_CALL_ATTEMPTS
-                max_jobs = min(remaining, 4, max(0, available // DOCUMENT_JOB_CALLS))
+            available = research_calls - self.client.calls - MAX_CALL_ATTEMPTS
+            max_jobs = min(remaining, 4, max(0, available // DOCUMENT_JOB_CALLS))
             if max_jobs <= 0:
                 self.limitations.append("Research source or call allowance reached.")
                 break
@@ -117,9 +108,7 @@ class Audit:
                 "Uninspected citation targets: " + ", ".join(sorted(uninspected))
             )
         self.limitations.append(
-            "Local documents only; no web discovery. Search coverage is partial; failed searches do not establish absence."
-            if self.documents else
-            "Local supplied excerpts only; no document search or extraction."
+            "Supplied sources only; no web discovery. Search coverage is partial; failed searches do not establish absence."
         )
 
     def known_ids(self) -> set[str]:
@@ -178,14 +167,9 @@ class Audit:
             )
             self.event("Investigator", f"{job.source_id}: unavailable; source request recorded.")
             return
-        tools = None
-        if self.documents is not None:
-            tools = DocumentTools(
-                self.documents, await document_definitions(self.documents), (source.id,)
-            )
-        if tools is None:
-            self.inspected[source.id] = source
-            self.ledger.record("source_inspected", source.model_dump())
+        tools = DocumentTools(
+            self.documents, await document_definitions(self.documents), (source.id,)
+        )
         assigned_source = source
         try:
             finding = await self.client.chat(
@@ -207,9 +191,7 @@ class Audit:
                 },
                 Investigation,
                 validator=lambda result: validate_finding(
-                    tools.source(assigned_source) if tools is not None else assigned_source,
-                    result,
-                    self.known_ids(),
+                    tools.source(assigned_source), result, self.known_ids(),
                 ),
                 job_id=job.job_id,
                 tools=tools,
@@ -228,10 +210,9 @@ class Audit:
                 f"{source.id}: investigation failed; preserved source, no accepted finding.",
             )
             return
-        if tools is not None:
-            source = tools.source(source)
-            self.inspected[source.id] = source
-            self.ledger.record("source_inspected", source.model_dump())
+        source = tools.source(source)
+        self.inspected[source.id] = source
+        self.ledger.record("source_inspected", source.model_dump())
         verified = verified_citations(source, finding)
         if len(verified) < len(finding.citations):
             self.limitations.append(
@@ -261,12 +242,10 @@ class Audit:
         )
 
     async def finish(self, output: Path) -> None:
-        review_tools = None
-        if self.documents is not None:
-            review_tools = DocumentTools(
-                self.documents, await document_definitions(self.documents),
-                tuple(source.id for source in self.corpus.sources),
-            )
+        review_tools = DocumentTools(
+            self.documents, await document_definitions(self.documents),
+            tuple(source.id for source in self.corpus.sources),
+        )
         evidence = {
             "claim": self.corpus.claim,
             "sources": [s.model_dump() for s in self.inspected.values()],
@@ -280,20 +259,19 @@ class Audit:
         preliminary = await self.client.chat(
             "reviewer", "preliminary", evidence, Preliminary, job_id="review:preliminary",
             tools=review_tools,
-            call_limit=(self.research_limit + DOCUMENT_REVIEW_RESERVE) if review_tools and self.research_limit else None,
+            call_limit=(self.research_limit + DOCUMENT_REVIEW_RESERVE) if self.research_limit else None,
         )
-        if review_tools is not None:
-            for metadata in self.corpus.sources:
-                extra = review_tools.source(metadata)
-                if not extra.passages:
-                    continue
-                previous = self.inspected.get(metadata.id, metadata)
-                combined = {passage.id: passage for passage in (*previous.passages, *extra.passages)}
-                self.inspected[metadata.id] = previous.model_copy(
-                    update={"passages": tuple(combined.values())}
-                )
-                self.ledger.record("source_inspected", self.inspected[metadata.id].model_dump())
-            evidence["sources"] = [source.model_dump() for source in self.inspected.values()]
+        for metadata in self.corpus.sources:
+            extra = review_tools.source(metadata)
+            if not extra.passages:
+                continue
+            previous = self.inspected.get(metadata.id, metadata)
+            combined = {passage.id: passage for passage in (*previous.passages, *extra.passages)}
+            self.inspected[metadata.id] = previous.model_copy(
+                update={"passages": tuple(combined.values())}
+            )
+            self.ledger.record("source_inspected", self.inspected[metadata.id].model_dump())
+        evidence["sources"] = [source.model_dump() for source in self.inspected.values()]
         snapshot = json.dumps(evidence, ensure_ascii=False, indent=2)
         snapshot_hash = digest(snapshot)
         (output / "snapshot.json").write_bytes(snapshot.encode("utf-8"))

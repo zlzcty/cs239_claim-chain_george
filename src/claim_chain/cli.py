@@ -8,6 +8,7 @@ import sys
 from contextlib import AsyncExitStack
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlparse
 from uuid import uuid4
 
@@ -16,12 +17,11 @@ from pydantic import SecretStr
 
 from .corpus import load_corpus
 from .document_client import call_document_tool, connect_documents
-from .models import Corpus, Draft, Source
+from .models import Corpus, Draft, Source, SourceList
 from .provider import ClientConfig, ModelClient
 from .storage import Ledger, verify_review
 from .workflow import (
-    DOCUMENT_JOB_CALLS, DOCUMENT_REVIEW_RESERVE, FINISH_CALL_RESERVE,
-    MIN_CALLS, Audit, render_report,
+    DOCUMENT_REVIEW_RESERVE, FINISH_CALL_RESERVE, MIN_CALLS, Audit, render_report,
 )
 
 
@@ -62,6 +62,11 @@ def parser() -> argparse.ArgumentParser:
         "--corpus", type=Path, default=Path(__file__).with_name("data") / "bridge.json"
     )
     result.add_argument("--documents", type=Path, help="Directory of complete PDF, text, Markdown or HTML sources")
+    result.add_argument(
+        "--sources", type=Path,
+        help="URL list JSON; each URL is downloaded on first use and cached (see --cache)",
+    )
+    result.add_argument("--cache", type=Path, help="Download cache (default: ~/.cache/claim-chain)")
     result.add_argument("--claim", help="Claim and research context; required with --documents")
     result.add_argument("--output", type=Path)
     result.add_argument("--max-calls", type=int, default=64)
@@ -93,24 +98,31 @@ async def execute(args: argparse.Namespace) -> Path:
 async def execute_run(
     args: argparse.Namespace, output: Path, run_id: str, resources: AsyncExitStack
 ) -> Path:
-    documents = None
+    kind: Literal["documents", "corpus", "sources"]
+    seeds: tuple[str, ...]
+    unavailable: tuple[str, ...]
     if args.documents:
-        if not args.claim:
-            raise ValueError("--documents requires --claim.")
-        documents = await resources.enter_async_context(
-            connect_documents(args.documents, output / "documents")
-        )
-        catalog = await call_document_tool(documents, "list_sources", {})
-        entries = catalog.get("sources")
-        if not isinstance(entries, list) or not entries:
-            raise ValueError("No supported documents found.")
-        sources = tuple(Source.model_validate(item) for item in entries)
-        corpus = Corpus(claim=args.claim, seeds=(), sources=sources)
-        (output / "documents.json").write_text(json.dumps(catalog, indent=2), encoding="utf-8")
+        kind, path, claim, seeds, unavailable = "documents", args.documents, "", (), ()
+    elif args.sources:
+        listing = SourceList.model_validate_json(args.sources.read_text(encoding="utf-8"))
+        kind, path, claim, seeds, unavailable = "sources", args.sources, listing.claim, listing.seeds, ()
     else:
-        corpus = load_corpus(args.corpus)
-        if args.claim:
-            corpus = corpus.model_copy(update={"claim": args.claim})
+        prepared = load_corpus(args.corpus)
+        kind, path, claim = "corpus", args.corpus, prepared.claim
+        seeds, unavailable = prepared.seeds, prepared.unavailable
+    claim = args.claim or claim
+    if not claim:
+        raise ValueError(f"--{kind} requires --claim.")
+    documents = await resources.enter_async_context(
+        connect_documents(path, output / "documents", kind, args.cache)
+    )
+    catalog = await call_document_tool(documents, "list_sources", {})
+    entries = catalog.get("sources")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("No supported documents found.")
+    sources = tuple(Source.model_validate(item) for item in entries)
+    corpus = Corpus(claim=claim, seeds=seeds, sources=sources, unavailable=unavailable)
+    (output / "documents.json").write_text(json.dumps(catalog, indent=2), encoding="utf-8")
     ledger = Ledger(output / "ledger.sqlite")
     headers = dict(value.split("=", 1) for value in args.header)
     if urlparse(args.base_url).hostname == "opencode.ai":
@@ -154,7 +166,7 @@ async def execute_run(
     time_limit = asyncio.timeout(args.deadline)
     try:
         async with time_limit:
-            await audit.research(args.max_sources, args.max_calls - FINISH_CALL_RESERVE - (DOCUMENT_REVIEW_RESERVE if documents else 0))
+            await audit.research(args.max_sources, args.max_calls - FINISH_CALL_RESERVE - DOCUMENT_REVIEW_RESERVE)
             await audit.finish(output)
     except BaseException as error:
         failure = {
@@ -221,8 +233,8 @@ def main() -> None:
         )
     ):
         argument_parser.error("Role model overrides cannot be empty.")
-    if args.documents and args.max_calls < FINISH_CALL_RESERVE + DOCUMENT_REVIEW_RESERVE + 2 + DOCUMENT_JOB_CALLS:
-        argument_parser.error(f"Document research requires --max-calls >= {FINISH_CALL_RESERVE + DOCUMENT_REVIEW_RESERVE + 2 + DOCUMENT_JOB_CALLS}.")
+    if args.documents and args.sources:
+        argument_parser.error("Use either --documents or --sources, not both.")
     if args.documents and not args.claim:
         argument_parser.error("--documents requires --claim.")
     if not args.model:

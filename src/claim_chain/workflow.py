@@ -266,7 +266,10 @@ class Audit:
             if not extra.passages:
                 continue
             previous = self.inspected.get(metadata.id, metadata)
-            combined = {passage.id: passage for passage in (*previous.passages, *extra.passages)}
+            # Passages the investigator already linked keep their citations; the re-read copy has none.
+            combined = {passage.id: passage for passage in previous.passages}
+            for passage in extra.passages:
+                combined.setdefault(passage.id, passage)
             self.inspected[metadata.id] = previous.model_copy(
                 update={"passages": tuple(combined.values())}
             )

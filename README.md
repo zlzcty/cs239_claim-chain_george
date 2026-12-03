@@ -77,3 +77,7 @@ The path lines in `translated_harness.py` (`ORIGINAL_APPLICATION`, `PORTED_APPLI
 
 - Original side, three runs ended in an error and count as not matched: S02 sample-3 (model output had an extra `Plan.judgment` field), S08 sample-6 and S09 sample-3 (`httpx.RemoteProtocolError`). The ported side had no errors.
 - The app downloads URLs in the document-server child process. The ported app's fetch gate runs in the parent, so no fetch decisions appear in the ported trajectories (see report.md, P3).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

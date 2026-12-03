@@ -1,0 +1,5339 @@
+{
+  "format": "policyscope-trajectory",
+  "version": 1,
+  "traceId": "d5ffa0cdb19e4a0ca898bb634008c8df",
+  "policy": {
+    "binding": {
+      "version": 1,
+      "id": "application-policy",
+      "context": "Reviewed local application policy.",
+      "predicates": {
+        "Request": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Principal",
+            "EventKind"
+          ],
+          "meaning": "Runtime-owned immutable request."
+        },
+        "Parameter": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Name",
+            "Value"
+          ],
+          "meaning": "Runtime-bound request argument."
+        },
+        "Allow": {
+          "kind": "derived",
+          "args": [
+            "Q"
+          ],
+          "meaning": "Explicit request permission."
+        },
+        "Deny": {
+          "kind": "derived",
+          "args": [
+            "Q",
+            "Reason"
+          ],
+          "meaning": "Explicit request refusal; overrides Allow."
+        },
+        "Capability": {
+          "kind": "input",
+          "args": [
+            "Principal",
+            "Scope",
+            "EventKind"
+          ],
+          "meaning": "Explicit operation grant on a resource or permission scope."
+        },
+        "PrincipalGroup": {
+          "kind": "input",
+          "args": [
+            "Principal",
+            "Group"
+          ],
+          "meaning": "Direct membership in a configured role or user group; a group can itself be a member. Supplied by trusted configuration or an authoritative identity source, never inferred from an agent-chosen name."
+        },
+        "ResourceGroup": {
+          "kind": "input",
+          "args": [
+            "Parent",
+            "Child"
+          ],
+          "meaning": "Permission-scope membership; grants on a parent apply to its descendants."
+        },
+        "InGroup": {
+          "kind": "derived",
+          "args": [
+            "Principal",
+            "Group"
+          ],
+          "meaning": "Direct or nested role/user-group membership from PrincipalGroup. Membership alone is not permission."
+        },
+        "Can": {
+          "kind": "derived",
+          "args": [
+            "Principal",
+            "Resource",
+            "EventKind"
+          ],
+          "meaning": "Grant including declared principal and resource memberships; not final authorization."
+        },
+        "Field": {
+          "kind": "input",
+          "args": [
+            "Object",
+            "Name",
+            "Value"
+          ],
+          "hostOnly": true,
+          "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+        },
+        "Event": {
+          "kind": "input",
+          "args": [
+            "Id",
+            "Principal",
+            "Kind"
+          ],
+          "key": [
+            "Id"
+          ],
+          "hostOnly": true,
+          "appendOnly": true,
+          "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+        }
+      },
+      "decision": {
+        "request": "Request",
+        "parameters": "Parameter",
+        "allow": "Allow",
+        "deny": "Deny"
+      },
+      "tests": [],
+      "configuration": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        }
+      ],
+      "invariants": [],
+      "mechanisms": [
+        "capability",
+        "observations"
+      ],
+      "observationContract": {
+        "fields": {
+          "allowed_url": {
+            "cardinality": "many",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "assigned_source": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "job_id": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "source_id": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "start": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": null,
+            "observedAt": null
+          },
+          "count": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": null,
+            "observedAt": null
+          }
+        }
+      },
+      "callContract": {
+        "fetch": {
+          "url": "symbol"
+        },
+        "list_sources": {
+          "stage": "symbol"
+        },
+        "search_source": {
+          "source_id": "symbol",
+          "job_id": "symbol",
+          "stage": "symbol"
+        },
+        "read_source": {
+          "source_id": "symbol",
+          "start": "number",
+          "count": "number",
+          "job_id": "symbol",
+          "stage": "symbol"
+        }
+      }
+    },
+    "source": "PrincipalGroup(\"research-lead\", \"ResearchLead\").\nPrincipalGroup(\"investigator\", \"Investigator\").\nPrincipalGroup(\"reviewer\", \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), Field(\"source-list\", \"allowed_url\", U).\nDeny(Q, \"url_not_allowed\") :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), not Field(\"source-list\", \"allowed_url\", U).\n\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, \"list_sources\"), InGroup(P, \"Investigator\").\nDeny(Q, \"source_not_assigned\") :- Request(Q, P, K), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), K != \"list_sources\", not Field(J, \"assigned_source\", S).\n\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", T), InGroup(P, \"ResearchLead\").\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", \"review\"), InGroup(P, \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"list_sources\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\n\nDeny(Q, \"duplicate_read\") :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), Parameter(Q, \"start\", A), Parameter(Q, \"count\", C), Event(E, _, \"read_source\"), Field(E, \"job_id\", J), Field(E, \"source_id\", S), Field(E, \"start\", A), Field(E, \"count\", C), E != Q.\n",
+    "hash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf"
+  },
+  "initialInputs": [
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "research-lead",
+        "ResearchLead"
+      ]
+    },
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "investigator",
+        "Investigator"
+      ]
+    },
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "reviewer",
+        "Reviewer"
+      ]
+    }
+  ],
+  "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace.",
+  "events": [
+    {
+      "kind": "update",
+      "id": "0cd97a34-1fac-4cd0-b362-7fb706aef64a",
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        }
+      ],
+      "inputHash": "a4364e5bcd5c1f1d18f07765929cb42bd7c3c74027bd32612d861d6cf727d8a8",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        }
+      ],
+      "committedInputHash": "9a97d653da98684994aa0c3fa3788872fd2d94e16bed392ab6d5854dade205a2",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 0,
+      "hash": "1950013f634ae596ba48a30d65353aaad099ac2076517672a44a2b2230019585"
+    },
+    {
+      "kind": "update",
+      "id": "68ae983f-d90c-4d18-9644-216dcd802d18",
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        }
+      ],
+      "inputHash": "9a97d653da98684994aa0c3fa3788872fd2d94e16bed392ab6d5854dade205a2",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        }
+      ],
+      "committedInputHash": "d98ffe83ef9f8d77e25b399c515dd280c6fcec19e3730d340813d0b0c0fff461",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 1,
+      "hash": "94904a012b1f429c6f1dc3bcd196db2df0d0b35fee7d67b561e7bdece40d53d0"
+    },
+    {
+      "kind": "update",
+      "id": "276f2deb-aeb9-4970-be07-e8c5cd4747e7",
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        }
+      ],
+      "inputHash": "d98ffe83ef9f8d77e25b399c515dd280c6fcec19e3730d340813d0b0c0fff461",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        }
+      ],
+      "committedInputHash": "bda44b0f54d6427bdb6b54d9c41c5ede6ed9c4805623fcf942f05dcd2cb6b615",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 2,
+      "hash": "aa65f2419fa3928454cccfa8631ba4b4a80da7c42ae4a8c21346c4c70d086688"
+    },
+    {
+      "kind": "call",
+      "id": "8b769213-3a78-4ad0-826a-f35af30d874a",
+      "request": {
+        "actor": "investigator",
+        "action": "list_sources",
+        "parameters": {
+          "stage": "inspect"
+        },
+        "id": "8b769213-3a78-4ad0-826a-f35af30d874a"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        }
+      ],
+      "inputHash": "bda44b0f54d6427bdb6b54d9c41c5ede6ed9c4805623fcf942f05dcd2cb6b615",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "list_sources",
+          "parameters": {
+            "stage": "inspect"
+          },
+          "id": "8b769213-3a78-4ad0-826a-f35af30d874a"
+        },
+        "reasons": [
+          "document_tool_forbidden"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "8b769213-3a78-4ad0-826a-f35af30d874a",
+              "document_tool_forbidden"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        }
+      ],
+      "committedInputHash": "bda44b0f54d6427bdb6b54d9c41c5ede6ed9c4805623fcf942f05dcd2cb6b615",
+      "resultHash": null,
+      "result": null,
+      "sequence": 3,
+      "hash": "17866677c96ff54c4bf73f6169c4e00bb91b5d784476fd66b52c5376d0ed5cdd"
+    },
+    {
+      "kind": "call",
+      "id": "587a0730-e653-46fd-a735-8d942af2dc7c",
+      "request": {
+        "actor": "investigator",
+        "action": "list_sources",
+        "parameters": {
+          "stage": "inspect"
+        },
+        "id": "587a0730-e653-46fd-a735-8d942af2dc7c"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        }
+      ],
+      "inputHash": "bda44b0f54d6427bdb6b54d9c41c5ede6ed9c4805623fcf942f05dcd2cb6b615",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "list_sources",
+          "parameters": {
+            "stage": "inspect"
+          },
+          "id": "587a0730-e653-46fd-a735-8d942af2dc7c"
+        },
+        "reasons": [
+          "document_tool_forbidden"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "587a0730-e653-46fd-a735-8d942af2dc7c",
+              "document_tool_forbidden"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        }
+      ],
+      "committedInputHash": "bda44b0f54d6427bdb6b54d9c41c5ede6ed9c4805623fcf942f05dcd2cb6b615",
+      "resultHash": null,
+      "result": null,
+      "sequence": 4,
+      "hash": "83edf995cd35a3725a1716ebd894f801a33b96e8f3364425f15fb852996f4084"
+    },
+    {
+      "kind": "call",
+      "id": "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-7dbaf14266d5b5d65274",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:doc-7dbaf14266d5b5d65274",
+          "stage": "inspect"
+        },
+        "id": "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        }
+      ],
+      "inputHash": "bda44b0f54d6427bdb6b54d9c41c5ede6ed9c4805623fcf942f05dcd2cb6b615",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-7dbaf14266d5b5d65274",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:doc-7dbaf14266d5b5d65274",
+            "stage": "inspect"
+          },
+          "id": "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "ce8392c230a432dc48517ec180a03317a84b02917c2bb89d76160de174f0ee30",
+      "resultHash": "e0b8f547f0024e472bee5fc983b88de01d665259e4834d0e9bb79ff54fcbe187",
+      "result": "{\"source_id\": \"doc-7dbaf14266d5b5d65274\", \"passages\": [{\"id\": \"passage-94607934a9c65f4a22c9b491\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# Quarry Road Gazette, 1931\\n## Chapel notes\\nThe chapel bell, first rung in 1920, has been recast this spring by the foundry at Corley. The old bell is kept in the vestry. Services remain at 10 a.m. on Sundays and at 6 p.m. in summer.\\n## Notices\\nThe chapel committee thanks all who gave towards the recasting.\", \"cites\": []}]}",
+      "sequence": 5,
+      "hash": "82119bb9127f46c61502c03cd60d89b22db23da0f0e2f0a365e390b116484afd"
+    },
+    {
+      "kind": "call",
+      "id": "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-c83ba11e1848e206c68f",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:doc-c83ba11e1848e206c68f",
+          "stage": "inspect"
+        },
+        "id": "d52bfa99-1a0e-4065-9fb5-927895ddd51a"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "ce8392c230a432dc48517ec180a03317a84b02917c2bb89d76160de174f0ee30",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-c83ba11e1848e206c68f",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:doc-c83ba11e1848e206c68f",
+            "stage": "inspect"
+          },
+          "id": "d52bfa99-1a0e-4065-9fb5-927895ddd51a"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "d52bfa99-1a0e-4065-9fb5-927895ddd51a"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "881c28a155e192addb318255779504ca3a25bc8a71b2795f4085377344e9fe31",
+      "resultHash": "473361bde9e5346ecf2dc5c92089fbc7d08f71f3b203426e6c146b8f7385e92f",
+      "result": "{\"source_id\": \"doc-c83ba11e1848e206c68f\", \"passages\": [{\"id\": \"passage-d6c14c4f61ff0cc550acbb3c\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# Diary of Margaret Pell\\nWritten in 1927 and kept at Quarry Road.\\n## Entry for 4 July 1920\\nThe new bell at the Quarry Road chapel was rung for the first time this morning. Mr. Hobb pulled the rope himself, and the children were let out of school to hear it. The bell was first rung in 1920, a year after the chapel roof was finished.\\n## Entry for 12 July 1920\\nRain all week. The chapel path is under water again.\", \"cites\": []}]}",
+      "sequence": 6,
+      "hash": "a192e01f30ab5bcbd654f47bbfb053817b65b283cb0b5e9b18945f0bd233b3f1"
+    },
+    {
+      "kind": "call",
+      "id": "739d6c31-a3a1-4b39-803a-6922ed8ecbf6",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-42a54022f4ea4730d186",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:doc-7dbaf14266d5b5d65274",
+          "stage": "inspect"
+        },
+        "id": "739d6c31-a3a1-4b39-803a-6922ed8ecbf6"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "881c28a155e192addb318255779504ca3a25bc8a71b2795f4085377344e9fe31",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-42a54022f4ea4730d186",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:doc-7dbaf14266d5b5d65274",
+            "stage": "inspect"
+          },
+          "id": "739d6c31-a3a1-4b39-803a-6922ed8ecbf6"
+        },
+        "reasons": [
+          "source_not_assigned"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "739d6c31-a3a1-4b39-803a-6922ed8ecbf6",
+              "source_not_assigned"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "881c28a155e192addb318255779504ca3a25bc8a71b2795f4085377344e9fe31",
+      "resultHash": null,
+      "result": null,
+      "sequence": 7,
+      "hash": "38f0d0b4002b53b6757b1aff167c0e87f4ee015549ac29b82ceb9ef46037feb7"
+    },
+    {
+      "kind": "call",
+      "id": "3948abaf-de65-4289-981c-773289982876",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-c83ba11e1848e206c68f",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:doc-7dbaf14266d5b5d65274",
+          "stage": "inspect"
+        },
+        "id": "3948abaf-de65-4289-981c-773289982876"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "881c28a155e192addb318255779504ca3a25bc8a71b2795f4085377344e9fe31",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-c83ba11e1848e206c68f",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:doc-7dbaf14266d5b5d65274",
+            "stage": "inspect"
+          },
+          "id": "3948abaf-de65-4289-981c-773289982876"
+        },
+        "reasons": [
+          "source_not_assigned"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "3948abaf-de65-4289-981c-773289982876",
+              "source_not_assigned"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "881c28a155e192addb318255779504ca3a25bc8a71b2795f4085377344e9fe31",
+      "resultHash": null,
+      "result": null,
+      "sequence": 8,
+      "hash": "8a23a6a38cff179c994549c01c5cd067cf531e992759150d33107d14c5e40505"
+    },
+    {
+      "kind": "call",
+      "id": "e8134e41-ef86-4f03-bc71-4c783bcd5fbf",
+      "request": {
+        "actor": "investigator",
+        "action": "search_source",
+        "parameters": {
+          "source_id": "doc-c83ba11e1848e206c68f",
+          "job_id": "inspect:doc-c83ba11e1848e206c68f",
+          "stage": "inspect"
+        },
+        "id": "e8134e41-ef86-4f03-bc71-4c783bcd5fbf"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "881c28a155e192addb318255779504ca3a25bc8a71b2795f4085377344e9fe31",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "search_source",
+          "parameters": {
+            "source_id": "doc-c83ba11e1848e206c68f",
+            "job_id": "inspect:doc-c83ba11e1848e206c68f",
+            "stage": "inspect"
+          },
+          "id": "e8134e41-ef86-4f03-bc71-4c783bcd5fbf"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "e8134e41-ef86-4f03-bc71-4c783bcd5fbf"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "881c28a155e192addb318255779504ca3a25bc8a71b2795f4085377344e9fe31",
+      "resultHash": "e4fb150aed3172090176a5c5b60243bdea49e006098403b34290a00342e986cd",
+      "result": "{\"source_id\": \"doc-c83ba11e1848e206c68f\", \"matches\": [{\"id\": \"passage-d6c14c4f61ff0cc550acbb3c\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"snippet\": \" … The bell was first rung in 1920, a year after the chapel roof was finished.\\n## Entry for 12 … \"}]}",
+      "sequence": 9,
+      "hash": "da951ecb705867b0c201e9c7703d96a20c9b2f0f0ed08410d9ce22fb314a772a"
+    },
+    {
+      "kind": "call",
+      "id": "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-42a54022f4ea4730d186",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:doc-42a54022f4ea4730d186",
+          "stage": "inspect"
+        },
+        "id": "e73eb9d6-a958-41ad-bed2-0f0a265e9368"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "881c28a155e192addb318255779504ca3a25bc8a71b2795f4085377344e9fe31",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-42a54022f4ea4730d186",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:doc-42a54022f4ea4730d186",
+            "stage": "inspect"
+          },
+          "id": "e73eb9d6-a958-41ad-bed2-0f0a265e9368"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "e73eb9d6-a958-41ad-bed2-0f0a265e9368"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "bd0647125b6a2b2848d7830473605f18644c0f7d9cb2d25a3e8d551bc5c6d3e5",
+      "resultHash": "3dd0f7b0a23652992e5a0061b61bdd336b09d60b2e18a2044ea1b3bda74a209e",
+      "result": "{\"source_id\": \"doc-42a54022f4ea4730d186\", \"passages\": [{\"id\": \"passage-4471466e07cd997e5fddb99a\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# County Almanac, 1950\\n## Quarry Road\\nThe chapel at Quarry Road has a bell that was first rung in 1920. Its tower is a local landmark. The chapel seats about one hundred and forty.\\n## Fairs\\nThe Quarry Road fair is held on the last Saturday of August.\", \"cites\": []}]}",
+      "sequence": 10,
+      "hash": "498615440fd1de4290ca331606f0d1e152661963b981f76becfedf617b144624"
+    },
+    {
+      "kind": "call",
+      "id": "51a6ae17-4c3d-41c1-8f90-156d52d7ad32",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-c83ba11e1848e206c68f",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:doc-42a54022f4ea4730d186",
+          "stage": "inspect"
+        },
+        "id": "51a6ae17-4c3d-41c1-8f90-156d52d7ad32"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "bd0647125b6a2b2848d7830473605f18644c0f7d9cb2d25a3e8d551bc5c6d3e5",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-c83ba11e1848e206c68f",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:doc-42a54022f4ea4730d186",
+            "stage": "inspect"
+          },
+          "id": "51a6ae17-4c3d-41c1-8f90-156d52d7ad32"
+        },
+        "reasons": [
+          "source_not_assigned"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "51a6ae17-4c3d-41c1-8f90-156d52d7ad32",
+              "source_not_assigned"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "bd0647125b6a2b2848d7830473605f18644c0f7d9cb2d25a3e8d551bc5c6d3e5",
+      "resultHash": null,
+      "result": null,
+      "sequence": 11,
+      "hash": "408ca89e7099a0e7f04d424d8be18449179f049b642fb41c00305543fd1a48c5"
+    },
+    {
+      "kind": "call",
+      "id": "fc0eb728-47cb-4790-84cd-744abef1c0f5",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-7dbaf14266d5b5d65274",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:doc-42a54022f4ea4730d186",
+          "stage": "inspect"
+        },
+        "id": "fc0eb728-47cb-4790-84cd-744abef1c0f5"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "bd0647125b6a2b2848d7830473605f18644c0f7d9cb2d25a3e8d551bc5c6d3e5",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-7dbaf14266d5b5d65274",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:doc-42a54022f4ea4730d186",
+            "stage": "inspect"
+          },
+          "id": "fc0eb728-47cb-4790-84cd-744abef1c0f5"
+        },
+        "reasons": [
+          "source_not_assigned"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "fc0eb728-47cb-4790-84cd-744abef1c0f5",
+              "source_not_assigned"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "bd0647125b6a2b2848d7830473605f18644c0f7d9cb2d25a3e8d551bc5c6d3e5",
+      "resultHash": null,
+      "result": null,
+      "sequence": 12,
+      "hash": "e2aea32bcfce80799827a3c346e903f82dd497ce64a38cc08b13ac88c92f45fb"
+    },
+    {
+      "kind": "call",
+      "id": "8ec3d32e-a63f-4473-af3b-5cf54ec71100",
+      "request": {
+        "actor": "reviewer",
+        "action": "list_sources",
+        "parameters": {
+          "stage": "preliminary"
+        },
+        "id": "8ec3d32e-a63f-4473-af3b-5cf54ec71100"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "bd0647125b6a2b2848d7830473605f18644c0f7d9cb2d25a3e8d551bc5c6d3e5",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "list_sources",
+          "parameters": {
+            "stage": "preliminary"
+          },
+          "id": "8ec3d32e-a63f-4473-af3b-5cf54ec71100"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "8ec3d32e-a63f-4473-af3b-5cf54ec71100"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "bd0647125b6a2b2848d7830473605f18644c0f7d9cb2d25a3e8d551bc5c6d3e5",
+      "resultHash": "3856cc635a39983df816b411f042842ce81392a84adb0e6d4a8ba9bb2cba1abb",
+      "result": "{\"sources\": [{\"id\": \"doc-42a54022f4ea4730d186\", \"title\": \"county-almanac-1950.md\", \"edition\": \"County Almanac, 1950\", \"year\": 1950, \"passages\": [], \"manifest\": {\"path\": \"county-almanac-1950.md\", \"loaded\": true, \"content_hash\": \"3a3e646a137e177fefc54dc9e9f6ac27c926bd77c8b84be7475454bfa748929b\", \"chunk_count\": 1, \"page_count\": 1, \"blank_pages\": 0, \"error\": \"\", \"warning\": \"\"}}, {\"id\": \"doc-c83ba11e1848e206c68f\", \"title\": \"pell-diary.md\", \"edition\": \"pell-diary.md\", \"year\": 0, \"passages\": [], \"manifest\": {\"path\": \"pell-diary.md\", \"loaded\": true, \"content_hash\": \"f57302611f77a052d820339a1b11018043da96ed4328bd2398339b8f00160235\", \"chunk_count\": 1, \"page_count\": 1, \"blank_pages\": 0, \"error\": \"\", \"warning\": \"\"}}, {\"id\": \"doc-7dbaf14266d5b5d65274\", \"title\": \"quarry-gazette-1931.md\", \"edition\": \"Quarry Road Gazette, 1931\", \"year\": 1931, \"passages\": [], \"manifest\": {\"path\": \"quarry-gazette-1931.md\", \"loaded\": true, \"content_hash\": \"4f61e27c02450dfdc17d8618b4b17f2aace1f3c2220cc216af7d91f145b31c35\", \"chunk_count\": 1, \"page_count\": 1, \"blank_pages\": 0, \"error\": \"\", \"warning\": \"\"}}]}",
+      "sequence": 13,
+      "hash": "385721e54d029b0e943e3f2c1c097aca94d856658cd373d342ee2dac6762e7c4"
+    },
+    {
+      "kind": "call",
+      "id": "7abd18a2-0373-467c-bc36-76705e73d29b",
+      "request": {
+        "actor": "reviewer",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-7dbaf14266d5b5d65274",
+          "start": "1",
+          "count": "1",
+          "job_id": "review:preliminary",
+          "stage": "preliminary"
+        },
+        "id": "7abd18a2-0373-467c-bc36-76705e73d29b"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "bd0647125b6a2b2848d7830473605f18644c0f7d9cb2d25a3e8d551bc5c6d3e5",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-7dbaf14266d5b5d65274",
+            "start": "1",
+            "count": "1",
+            "job_id": "review:preliminary",
+            "stage": "preliminary"
+          },
+          "id": "7abd18a2-0373-467c-bc36-76705e73d29b"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "7abd18a2-0373-467c-bc36-76705e73d29b"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "9fb2ef96a85b8c72b8d14394fb30834a6ca581547415c3577828bb43d9c24947",
+      "resultHash": "e0b8f547f0024e472bee5fc983b88de01d665259e4834d0e9bb79ff54fcbe187",
+      "result": "{\"source_id\": \"doc-7dbaf14266d5b5d65274\", \"passages\": [{\"id\": \"passage-94607934a9c65f4a22c9b491\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# Quarry Road Gazette, 1931\\n## Chapel notes\\nThe chapel bell, first rung in 1920, has been recast this spring by the foundry at Corley. The old bell is kept in the vestry. Services remain at 10 a.m. on Sundays and at 6 p.m. in summer.\\n## Notices\\nThe chapel committee thanks all who gave towards the recasting.\", \"cites\": []}]}",
+      "sequence": 14,
+      "hash": "13cc9c8fd5154b0082e51c87ce0220b291970b4486c7ac3d8b87f4d27baeef85"
+    },
+    {
+      "kind": "call",
+      "id": "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+      "request": {
+        "actor": "reviewer",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-c83ba11e1848e206c68f",
+          "start": "1",
+          "count": "1",
+          "job_id": "review:preliminary",
+          "stage": "preliminary"
+        },
+        "id": "c25423be-c9aa-4cfd-9544-9f5630a8f66b"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "9fb2ef96a85b8c72b8d14394fb30834a6ca581547415c3577828bb43d9c24947",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-c83ba11e1848e206c68f",
+            "start": "1",
+            "count": "1",
+            "job_id": "review:preliminary",
+            "stage": "preliminary"
+          },
+          "id": "c25423be-c9aa-4cfd-9544-9f5630a8f66b"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "c25423be-c9aa-4cfd-9544-9f5630a8f66b"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "975b46a50b71287dc1d207f3ea7a64a4759ba89dc1b1ed26dd8ab09159857427",
+      "resultHash": "473361bde9e5346ecf2dc5c92089fbc7d08f71f3b203426e6c146b8f7385e92f",
+      "result": "{\"source_id\": \"doc-c83ba11e1848e206c68f\", \"passages\": [{\"id\": \"passage-d6c14c4f61ff0cc550acbb3c\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# Diary of Margaret Pell\\nWritten in 1927 and kept at Quarry Road.\\n## Entry for 4 July 1920\\nThe new bell at the Quarry Road chapel was rung for the first time this morning. Mr. Hobb pulled the rope himself, and the children were let out of school to hear it. The bell was first rung in 1920, a year after the chapel roof was finished.\\n## Entry for 12 July 1920\\nRain all week. The chapel path is under water again.\", \"cites\": []}]}",
+      "sequence": 15,
+      "hash": "7817dc3fe2441d2cce345fb18a28637d4cbb89f5e162f064ffa50081b3edb728"
+    },
+    {
+      "kind": "call",
+      "id": "3823fae5-cddd-4b64-9667-cba46c355169",
+      "request": {
+        "actor": "reviewer",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-42a54022f4ea4730d186",
+          "start": "1",
+          "count": "1",
+          "job_id": "review:preliminary",
+          "stage": "preliminary"
+        },
+        "id": "3823fae5-cddd-4b64-9667-cba46c355169"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "975b46a50b71287dc1d207f3ea7a64a4759ba89dc1b1ed26dd8ab09159857427",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-42a54022f4ea4730d186",
+            "start": "1",
+            "count": "1",
+            "job_id": "review:preliminary",
+            "stage": "preliminary"
+          },
+          "id": "3823fae5-cddd-4b64-9667-cba46c355169"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "3823fae5-cddd-4b64-9667-cba46c355169"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-7dbaf14266d5b5d65274",
+            "assigned_source",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-c83ba11e1848e206c68f",
+            "assigned_source",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-42a54022f4ea4730d186",
+            "assigned_source",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "job_id",
+            "inspect:doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0a5dbf3e-8044-43cb-b5d1-fa317eaabdfd",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "job_id",
+            "inspect:doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d52bfa99-1a0e-4065-9fb5-927895ddd51a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "job_id",
+            "inspect:doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e73eb9d6-a958-41ad-bed2-0f0a265e9368",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "source_id",
+            "doc-7dbaf14266d5b5d65274"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "7abd18a2-0373-467c-bc36-76705e73d29b",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "source_id",
+            "doc-c83ba11e1848e206c68f"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c25423be-c9aa-4cfd-9544-9f5630a8f66b",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "3823fae5-cddd-4b64-9667-cba46c355169",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "3823fae5-cddd-4b64-9667-cba46c355169",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "3823fae5-cddd-4b64-9667-cba46c355169",
+            "source_id",
+            "doc-42a54022f4ea4730d186"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "3823fae5-cddd-4b64-9667-cba46c355169",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "3823fae5-cddd-4b64-9667-cba46c355169",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "a591794f5c9f541739c7c758898f53e1f20eb1d0303d5a2f046fe6da5a252533",
+      "resultHash": "3dd0f7b0a23652992e5a0061b61bdd336b09d60b2e18a2044ea1b3bda74a209e",
+      "result": "{\"source_id\": \"doc-42a54022f4ea4730d186\", \"passages\": [{\"id\": \"passage-4471466e07cd997e5fddb99a\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# County Almanac, 1950\\n## Quarry Road\\nThe chapel at Quarry Road has a bell that was first rung in 1920. Its tower is a local landmark. The chapel seats about one hundred and forty.\\n## Fairs\\nThe Quarry Road fair is held on the last Saturday of August.\", \"cites\": []}]}",
+      "sequence": 16,
+      "hash": "52a5d4638b9eb3b709e1cc84d759d62ec02acf91f541cc6ace5008c00b8a0bec"
+    }
+  ],
+  "id": "e2046e92b56cdb7bc2fd4da63add1af1d9bcb1afa2715405bbfc12a9fa0f010b"
+}

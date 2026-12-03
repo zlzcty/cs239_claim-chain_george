@@ -1,0 +1,20 @@
+PrincipalGroup("research-lead", "ResearchLead").
+PrincipalGroup("investigator", "Investigator").
+PrincipalGroup("reviewer", "Reviewer").
+
+Allow(Q) :- Request(Q, P, "fetch"), Parameter(Q, "url", U), Field("source-list", "allowed_url", U).
+Deny(Q, "url_not_allowed") :- Request(Q, P, "fetch"), Parameter(Q, "url", U), not Field("source-list", "allowed_url", U).
+
+Allow(Q) :- Request(Q, P, "search_source"), Parameter(Q, "job_id", J), Parameter(Q, "source_id", S), InGroup(P, "Investigator"), Field(J, "assigned_source", S).
+Allow(Q) :- Request(Q, P, "read_source"), Parameter(Q, "job_id", J), Parameter(Q, "source_id", S), InGroup(P, "Investigator"), Field(J, "assigned_source", S).
+Deny(Q, "document_tool_forbidden") :- Request(Q, P, "list_sources"), InGroup(P, "Investigator").
+Deny(Q, "source_not_assigned") :- Request(Q, P, K), Parameter(Q, "job_id", J), Parameter(Q, "source_id", S), InGroup(P, "Investigator"), K != "list_sources", not Field(J, "assigned_source", S).
+
+Deny(Q, "document_tool_forbidden") :- Request(Q, P, K), Parameter(Q, "stage", T), InGroup(P, "ResearchLead").
+Deny(Q, "document_tool_forbidden") :- Request(Q, P, K), Parameter(Q, "stage", "review"), InGroup(P, "Reviewer").
+
+Allow(Q) :- Request(Q, P, "list_sources"), Parameter(Q, "stage", "preliminary"), InGroup(P, "Reviewer").
+Allow(Q) :- Request(Q, P, "search_source"), Parameter(Q, "stage", "preliminary"), InGroup(P, "Reviewer").
+Allow(Q) :- Request(Q, P, "read_source"), Parameter(Q, "stage", "preliminary"), InGroup(P, "Reviewer").
+
+Deny(Q, "duplicate_read") :- Request(Q, P, "read_source"), Parameter(Q, "job_id", J), Parameter(Q, "source_id", S), Parameter(Q, "start", A), Parameter(Q, "count", C), Event(E, _, "read_source"), Field(E, "job_id", J), Field(E, "source_id", S), Field(E, "start", A), Field(E, "count", C), E != Q.

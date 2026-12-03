@@ -1,0 +1,100 @@
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/fish/work/codex-work-3/multi-agent-sys/harness/translated_harness.py", line 432, in _policyweave_execute
+  |     matched = play_scenario(case, artifacts)
+  |   File "/home/fish/work/codex-work-3/multi-agent-sys/harness/translated_harness.py", line 416, in play_scenario
+  |     run_app(build_argv(inputs, artifacts), artifacts)
+  |     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/fish/work/codex-work-3/multi-agent-sys/harness/translated_harness.py", line 222, in run_app
+  |     start_app(argv)
+  |     ~~~~~~~~~^^^^^^
+  |   File "/home/fish/work/codex-work-3/multi-agent-sys/harness/translated_harness.py", line 217, in start_app
+  |     asyncio.run(cli.execute(args))
+  |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.14/asyncio/runners.py", line 205, in run
+  |     return runner.run(main)
+  |            ~~~~~~~~~~^^^^^^
+  |   File "/usr/lib/python3.14/asyncio/runners.py", line 128, in run
+  |     return self._loop.run_until_complete(task)
+  |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  |   File "/usr/lib/python3.14/asyncio/base_events.py", line 720, in run_until_complete
+  |     return future.result()
+  |            ~~~~~~~~~~~~~^^
+  |   File "/tmp/app-packages-a_nj_v90/claim_chain/cli.py", line 94, in execute
+  |     async with AsyncExitStack() as resources:
+  |                ~~~~~~~~~~~~~~^^
+  |   File "/usr/lib/python3.14/contextlib.py", line 768, in __aexit__
+  |     raise exc
+  |   File "/usr/lib/python3.14/contextlib.py", line 751, in __aexit__
+  |     cb_suppress = await cb(*exc_details)
+  |                   ^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/usr/lib/python3.14/contextlib.py", line 235, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/tmp/app-packages-a_nj_v90/claim_chain/document_client.py", line 28, in connect_documents
+  |     async with stdio_client(parameters) as (reader, writer):
+  |                ~~~~~~~~~~~~^^^^^^^^^^^^
+  |   File "/usr/lib/python3.14/contextlib.py", line 235, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/home/fish/work/codex-work-3/multi-agent-sys/pw-work/envs/run/lib/python3.14/site-packages/mcp/client/stdio/__init__.py", line 183, in stdio_client
+  |     anyio.create_task_group() as tg,
+  |     ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "/home/fish/work/codex-work-3/multi-agent-sys/pw-work/envs/run/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Exception Group Traceback (most recent call last):
+    |   File "/home/fish/work/codex-work-3/multi-agent-sys/pw-work/envs/run/lib/python3.14/site-packages/mcp/client/stdio/__init__.py", line 189, in stdio_client
+    |     yield read_stream, write_stream
+    |   File "/tmp/app-packages-a_nj_v90/claim_chain/document_client.py", line 29, in connect_documents
+    |     async with ClientSession(reader, writer) as session:
+    |                ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+    |   File "/home/fish/work/codex-work-3/multi-agent-sys/pw-work/envs/run/lib/python3.14/site-packages/mcp/shared/session.py", line 238, in __aexit__
+    |     return await self._task_group.__aexit__(exc_type, exc_val, exc_tb)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "/home/fish/work/codex-work-3/multi-agent-sys/pw-work/envs/run/lib/python3.14/site-packages/anyio/_backends/_asyncio.py", line 871, in __aexit__
+    |     raise BaseExceptionGroup(
+    |         "unhandled errors in a TaskGroup", self._exceptions
+    |     ) from None
+    | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | Traceback (most recent call last):
+      |   File "/tmp/app-packages-a_nj_v90/claim_chain/provider.py", line 178, in chat
+      |     result = response_type.model_validate_json(self._strip_fence(text))
+      |   File "/home/fish/work/codex-work-3/multi-agent-sys/pw-work/envs/run/lib/python3.14/site-packages/pydantic/main.py", line 847, in model_validate_json
+      |     return cls.__pydantic_validator__.validate_json(
+      |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+      |         json_data, strict=strict, extra=extra, context=context, by_alias=by_alias, by_name=by_name
+      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |     )
+      |     ^
+      | pydantic_core._pydantic_core.ValidationError: 1 validation error for Plan
+      | judgment
+      |   Extra inputs are not permitted [type=extra_forbidden, input_value='', input_type=str]
+      |     For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+      | 
+      | The above exception was the direct cause of the following exception:
+      | 
+      | Traceback (most recent call last):
+      |   File "/tmp/app-packages-a_nj_v90/claim_chain/document_client.py", line 31, in connect_documents
+      |     yield session
+      |   File "/tmp/app-packages-a_nj_v90/claim_chain/cli.py", line 95, in execute
+      |     return await execute_run(args, output, run_id, resources)
+      |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |   File "/tmp/app-packages-a_nj_v90/claim_chain/cli.py", line 169, in execute_run
+      |     await audit.research(args.max_sources, args.max_calls - FINISH_CALL_RESERVE - DOCUMENT_REVIEW_RESERVE)
+      |   File "/tmp/app-packages-a_nj_v90/claim_chain/workflow.py", line 79, in research
+      |     plan = await self.client.chat(
+      |            ^^^^^^^^^^^^^^^^^^^^^^^
+      |     ...<13 lines>...
+      |     )
+      |     ^
+      |   File "/tmp/app-packages-a_nj_v90/claim_chain/provider.py", line 188, in chat
+      |     raise ValueError(
+      |         f"Model response failed validation after correction: {error}"
+      |     ) from error
+      | ValueError: Model response failed validation after correction: 1 validation error for Plan
+      | judgment
+      |   Extra inputs are not permitted [type=extra_forbidden, input_value='', input_type=str]
+      |     For further information visit https://errors.pydantic.dev/2.14/v/extra_forbidden
+      +------------------------------------

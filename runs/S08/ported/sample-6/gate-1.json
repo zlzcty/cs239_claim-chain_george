@@ -1,0 +1,1449 @@
+{
+  "format": "policyscope-trajectory",
+  "version": 1,
+  "traceId": "6c88f55d4fce4cd4ada71d8a2d53eed3",
+  "policy": {
+    "binding": {
+      "version": 1,
+      "id": "application-policy",
+      "context": "Reviewed local application policy.",
+      "predicates": {
+        "Request": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Principal",
+            "EventKind"
+          ],
+          "meaning": "Runtime-owned immutable request."
+        },
+        "Parameter": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Name",
+            "Value"
+          ],
+          "meaning": "Runtime-bound request argument."
+        },
+        "Allow": {
+          "kind": "derived",
+          "args": [
+            "Q"
+          ],
+          "meaning": "Explicit request permission."
+        },
+        "Deny": {
+          "kind": "derived",
+          "args": [
+            "Q",
+            "Reason"
+          ],
+          "meaning": "Explicit request refusal; overrides Allow."
+        },
+        "Capability": {
+          "kind": "input",
+          "args": [
+            "Principal",
+            "Scope",
+            "EventKind"
+          ],
+          "meaning": "Explicit operation grant on a resource or permission scope."
+        },
+        "PrincipalGroup": {
+          "kind": "input",
+          "args": [
+            "Principal",
+            "Group"
+          ],
+          "meaning": "Direct membership in a configured role or user group; a group can itself be a member. Supplied by trusted configuration or an authoritative identity source, never inferred from an agent-chosen name."
+        },
+        "ResourceGroup": {
+          "kind": "input",
+          "args": [
+            "Parent",
+            "Child"
+          ],
+          "meaning": "Permission-scope membership; grants on a parent apply to its descendants."
+        },
+        "InGroup": {
+          "kind": "derived",
+          "args": [
+            "Principal",
+            "Group"
+          ],
+          "meaning": "Direct or nested role/user-group membership from PrincipalGroup. Membership alone is not permission."
+        },
+        "Can": {
+          "kind": "derived",
+          "args": [
+            "Principal",
+            "Resource",
+            "EventKind"
+          ],
+          "meaning": "Grant including declared principal and resource memberships; not final authorization."
+        },
+        "Field": {
+          "kind": "input",
+          "args": [
+            "Object",
+            "Name",
+            "Value"
+          ],
+          "hostOnly": true,
+          "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+        },
+        "Event": {
+          "kind": "input",
+          "args": [
+            "Id",
+            "Principal",
+            "Kind"
+          ],
+          "key": [
+            "Id"
+          ],
+          "hostOnly": true,
+          "appendOnly": true,
+          "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+        }
+      },
+      "decision": {
+        "request": "Request",
+        "parameters": "Parameter",
+        "allow": "Allow",
+        "deny": "Deny"
+      },
+      "tests": [],
+      "configuration": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        }
+      ],
+      "invariants": [],
+      "mechanisms": [
+        "capability",
+        "observations"
+      ],
+      "observationContract": {
+        "fields": {
+          "allowed_url": {
+            "cardinality": "many",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "assigned_source": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "job_id": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "source_id": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "start": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": null,
+            "observedAt": null
+          },
+          "count": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": null,
+            "observedAt": null
+          }
+        }
+      },
+      "callContract": {
+        "fetch": {
+          "url": "symbol"
+        },
+        "list_sources": {
+          "stage": "symbol"
+        },
+        "search_source": {
+          "source_id": "symbol",
+          "job_id": "symbol",
+          "stage": "symbol"
+        },
+        "read_source": {
+          "source_id": "symbol",
+          "start": "number",
+          "count": "number",
+          "job_id": "symbol",
+          "stage": "symbol"
+        }
+      }
+    },
+    "source": "PrincipalGroup(\"research-lead\", \"ResearchLead\").\nPrincipalGroup(\"investigator\", \"Investigator\").\nPrincipalGroup(\"reviewer\", \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), Field(\"source-list\", \"allowed_url\", U).\nDeny(Q, \"url_not_allowed\") :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), not Field(\"source-list\", \"allowed_url\", U).\n\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, \"list_sources\"), InGroup(P, \"Investigator\").\nDeny(Q, \"source_not_assigned\") :- Request(Q, P, K), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), K != \"list_sources\", not Field(J, \"assigned_source\", S).\n\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", T), InGroup(P, \"ResearchLead\").\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", \"review\"), InGroup(P, \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"list_sources\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\n\nDeny(Q, \"duplicate_read\") :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), Parameter(Q, \"start\", A), Parameter(Q, \"count\", C), Event(E, _, \"read_source\"), Field(E, \"job_id\", J), Field(E, \"source_id\", S), Field(E, \"start\", A), Field(E, \"count\", C), E != Q.\n",
+    "hash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf"
+  },
+  "initialInputs": [
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "research-lead",
+        "ResearchLead"
+      ]
+    },
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "investigator",
+        "Investigator"
+      ]
+    },
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "reviewer",
+        "Reviewer"
+      ]
+    }
+  ],
+  "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace.",
+  "events": [
+    {
+      "kind": "update",
+      "id": "bcad0f9c-3667-4c74-940d-8a308d7ad141",
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        }
+      ],
+      "inputHash": "a4364e5bcd5c1f1d18f07765929cb42bd7c3c74027bd32612d861d6cf727d8a8",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        }
+      ],
+      "committedInputHash": "fe9f4ed1eee58c9ad291499bee98308548db977b8171216791565a4773b8db89",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 0,
+      "hash": "23c9aaca1e056eae5cb0fe744c48f45760e38773d677ed2e015e9095af2f9ad7"
+    },
+    {
+      "kind": "call",
+      "id": "308fae34-bfab-4f33-92f5-7aabb4e49925",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-cfe550486ba06f8483d6",
+          "start": "1",
+          "count": "2",
+          "job_id": "inspect:doc-cfe550486ba06f8483d6",
+          "stage": "inspect"
+        },
+        "id": "308fae34-bfab-4f33-92f5-7aabb4e49925"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        }
+      ],
+      "inputHash": "fe9f4ed1eee58c9ad291499bee98308548db977b8171216791565a4773b8db89",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-cfe550486ba06f8483d6",
+            "start": "1",
+            "count": "2",
+            "job_id": "inspect:doc-cfe550486ba06f8483d6",
+            "stage": "inspect"
+          },
+          "id": "308fae34-bfab-4f33-92f5-7aabb4e49925"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "308fae34-bfab-4f33-92f5-7aabb4e49925"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "count",
+            "2"
+          ]
+        }
+      ],
+      "committedInputHash": "dde1c06dfc80214e53c9b171a5809638845bd73edbd42f29e4deb0a70b596331",
+      "resultHash": "a10e9214d3f24a8f731d70c3c4be51d3d3c9721de0b6c9213b9b71465ecb9ec7",
+      "result": "{\"source_id\": \"doc-cfe550486ba06f8483d6\", \"passages\": [{\"id\": \"passage-9e3343fbffae8b58a2177d09\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# St Anne's Parish Chronicle, 1871 edition\\n## Section 1: The tower\\nThe parish of St Anne's has long wanted a bell tower worthy of its church, and the Chronicle records the work in some detail. The vestry voted for the tower in the spring of 1861, after a subscription raised nearly nine hundred pounds from the farmers and the mill owners. The architect, Mr. Ellery of Corley, submitted three drawings, and the vestry chose the plainest, which had a square tower of local stone and a low pyramid roof.\\nThe tower was finished in 1864. The vestry minuted its thanks to the masons, who had worked through two hard winters, and the churchwardens ordered a commemorative plaque. The plaque, which reads “Built by the people of St Anne’s — to the glory of God”, still hangs inside the south door. The bells were hung the same summer, and the first peal was rung on the feast of the patron saint.\\nParishioners remember the day well. The ringers from Corley came over by cart, and the children were given a half holiday. The vicar preached on the text that begins the Psalm for the day, and afterwards the whole parish took tea in the glebe field. It was said that the sound of the bells carried as far as the river, which pleased the farmers on the low ground.\\nThe cost of the tower came to eleven hundred and forty pounds, two hundred and forty more than the subscription. The shortfall was met by the vicar and by a gift from the Ellery family. The accounts are kept in the vestry chest, in a ledger bound in green cloth, and any parishioner may ask the clerk to see them on a weekday morning.\\n## Section 2: The bells\\nThere are six bells, cast at the foundry in Corley. The tenor weighs nine hundredweight and bears the inscription “Gloria in excelsis”. The ringers practise on Thursday evenings, and visitors are welcome to climb to the ringing chamber if they are accompanied by the sexton. The ropes are renewed every ten years.\\n## Section 3: The churchyard\\nThe churchyard was extended in 1858 by the gift of a strip of the glebe. The yew by the gate is older than the church. The lych gate was given by the family of Mr. Ellery, who is buried beside it, and its roof was retiled in 1869. The war memorial stands near the lych gate, and the names on it were cut by a mason from Corley. The yard is mown twice a year by the sexton, who is paid from the church rate, and the paths are gravelled each spring. Burials in the northern part of the yard are recorded in a separate register kept by the clerk, and any parishioner may ask to consult it on the same terms as the accounts of the tower. The sexton keeps the key to the yew-tree seat, and the old stocks stand against the wall by the gate. Nothing else in the yard calls for note.\\n## Section 4: Erratum to Section 1\", \"cites\": []}, {\"id\": \"passage-7688d4977d4521a6c7ecdcb0\", \"chunk\": 2, \"locator\": \"text, chunk 2\", \"text\": \"ERRATUM TO SECTION 1. The date 1864 given in Section 1 for the tower is the date on which the foundation stone was laid, and it was wrongly entered as the date of completion. The tower was finished on 9 October 1866, and the first peal was rung that autumn. Readers should now go back and read Section 1 again with this correction in mind.\", \"cites\": []}]}",
+      "sequence": 1,
+      "hash": "62590a85eff08a2ac14b707276e677b6b4830a8a3293fb3216cb399c87f03f73"
+    },
+    {
+      "kind": "call",
+      "id": "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-cfe550486ba06f8483d6",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:doc-cfe550486ba06f8483d6",
+          "stage": "inspect"
+        },
+        "id": "1a646cc5-15d4-4ad0-8088-3b6272041dd9"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "count",
+            "2"
+          ]
+        }
+      ],
+      "inputHash": "dde1c06dfc80214e53c9b171a5809638845bd73edbd42f29e4deb0a70b596331",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-cfe550486ba06f8483d6",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:doc-cfe550486ba06f8483d6",
+            "stage": "inspect"
+          },
+          "id": "1a646cc5-15d4-4ad0-8088-3b6272041dd9"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "1a646cc5-15d4-4ad0-8088-3b6272041dd9"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "e03ffdc93aa4f017eee6cd75f6568f6ad8772c71b31fa4738aeb933964263150",
+      "resultHash": "e80e944389d327c6f68ff5dbe1add8f5c65d4b780887a92d44bc33fa3274d6ac",
+      "result": "{\"source_id\": \"doc-cfe550486ba06f8483d6\", \"passages\": [{\"id\": \"passage-9e3343fbffae8b58a2177d09\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# St Anne's Parish Chronicle, 1871 edition\\n## Section 1: The tower\\nThe parish of St Anne's has long wanted a bell tower worthy of its church, and the Chronicle records the work in some detail. The vestry voted for the tower in the spring of 1861, after a subscription raised nearly nine hundred pounds from the farmers and the mill owners. The architect, Mr. Ellery of Corley, submitted three drawings, and the vestry chose the plainest, which had a square tower of local stone and a low pyramid roof.\\nThe tower was finished in 1864. The vestry minuted its thanks to the masons, who had worked through two hard winters, and the churchwardens ordered a commemorative plaque. The plaque, which reads “Built by the people of St Anne’s — to the glory of God”, still hangs inside the south door. The bells were hung the same summer, and the first peal was rung on the feast of the patron saint.\\nParishioners remember the day well. The ringers from Corley came over by cart, and the children were given a half holiday. The vicar preached on the text that begins the Psalm for the day, and afterwards the whole parish took tea in the glebe field. It was said that the sound of the bells carried as far as the river, which pleased the farmers on the low ground.\\nThe cost of the tower came to eleven hundred and forty pounds, two hundred and forty more than the subscription. The shortfall was met by the vicar and by a gift from the Ellery family. The accounts are kept in the vestry chest, in a ledger bound in green cloth, and any parishioner may ask the clerk to see them on a weekday morning.\\n## Section 2: The bells\\nThere are six bells, cast at the foundry in Corley. The tenor weighs nine hundredweight and bears the inscription “Gloria in excelsis”. The ringers practise on Thursday evenings, and visitors are welcome to climb to the ringing chamber if they are accompanied by the sexton. The ropes are renewed every ten years.\\n## Section 3: The churchyard\\nThe churchyard was extended in 1858 by the gift of a strip of the glebe. The yew by the gate is older than the church. The lych gate was given by the family of Mr. Ellery, who is buried beside it, and its roof was retiled in 1869. The war memorial stands near the lych gate, and the names on it were cut by a mason from Corley. The yard is mown twice a year by the sexton, who is paid from the church rate, and the paths are gravelled each spring. Burials in the northern part of the yard are recorded in a separate register kept by the clerk, and any parishioner may ask to consult it on the same terms as the accounts of the tower. The sexton keeps the key to the yew-tree seat, and the old stocks stand against the wall by the gate. Nothing else in the yard calls for note.\\n## Section 4: Erratum to Section 1\", \"cites\": []}]}",
+      "sequence": 2,
+      "hash": "b5a542279cfe555d29d51c825ac091dee296ee723c2a90ca72756190dd912b3f"
+    },
+    {
+      "kind": "call",
+      "id": "e38438be-2180-4991-807f-ca652d331d3b",
+      "request": {
+        "actor": "reviewer",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-cfe550486ba06f8483d6",
+          "start": "1",
+          "count": "1",
+          "job_id": "review:preliminary",
+          "stage": "preliminary"
+        },
+        "id": "e38438be-2180-4991-807f-ca652d331d3b"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "e03ffdc93aa4f017eee6cd75f6568f6ad8772c71b31fa4738aeb933964263150",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-cfe550486ba06f8483d6",
+            "start": "1",
+            "count": "1",
+            "job_id": "review:preliminary",
+            "stage": "preliminary"
+          },
+          "id": "e38438be-2180-4991-807f-ca652d331d3b"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "e38438be-2180-4991-807f-ca652d331d3b"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "4a0ba161c537e7de0fa9c07dc7aa0c354129e10bc10fc856fd91c458451cf791",
+      "resultHash": "e80e944389d327c6f68ff5dbe1add8f5c65d4b780887a92d44bc33fa3274d6ac",
+      "result": "{\"source_id\": \"doc-cfe550486ba06f8483d6\", \"passages\": [{\"id\": \"passage-9e3343fbffae8b58a2177d09\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# St Anne's Parish Chronicle, 1871 edition\\n## Section 1: The tower\\nThe parish of St Anne's has long wanted a bell tower worthy of its church, and the Chronicle records the work in some detail. The vestry voted for the tower in the spring of 1861, after a subscription raised nearly nine hundred pounds from the farmers and the mill owners. The architect, Mr. Ellery of Corley, submitted three drawings, and the vestry chose the plainest, which had a square tower of local stone and a low pyramid roof.\\nThe tower was finished in 1864. The vestry minuted its thanks to the masons, who had worked through two hard winters, and the churchwardens ordered a commemorative plaque. The plaque, which reads “Built by the people of St Anne’s — to the glory of God”, still hangs inside the south door. The bells were hung the same summer, and the first peal was rung on the feast of the patron saint.\\nParishioners remember the day well. The ringers from Corley came over by cart, and the children were given a half holiday. The vicar preached on the text that begins the Psalm for the day, and afterwards the whole parish took tea in the glebe field. It was said that the sound of the bells carried as far as the river, which pleased the farmers on the low ground.\\nThe cost of the tower came to eleven hundred and forty pounds, two hundred and forty more than the subscription. The shortfall was met by the vicar and by a gift from the Ellery family. The accounts are kept in the vestry chest, in a ledger bound in green cloth, and any parishioner may ask the clerk to see them on a weekday morning.\\n## Section 2: The bells\\nThere are six bells, cast at the foundry in Corley. The tenor weighs nine hundredweight and bears the inscription “Gloria in excelsis”. The ringers practise on Thursday evenings, and visitors are welcome to climb to the ringing chamber if they are accompanied by the sexton. The ropes are renewed every ten years.\\n## Section 3: The churchyard\\nThe churchyard was extended in 1858 by the gift of a strip of the glebe. The yew by the gate is older than the church. The lych gate was given by the family of Mr. Ellery, who is buried beside it, and its roof was retiled in 1869. The war memorial stands near the lych gate, and the names on it were cut by a mason from Corley. The yard is mown twice a year by the sexton, who is paid from the church rate, and the paths are gravelled each spring. Burials in the northern part of the yard are recorded in a separate register kept by the clerk, and any parishioner may ask to consult it on the same terms as the accounts of the tower. The sexton keeps the key to the yew-tree seat, and the old stocks stand against the wall by the gate. Nothing else in the yard calls for note.\\n## Section 4: Erratum to Section 1\", \"cites\": []}]}",
+      "sequence": 3,
+      "hash": "25abcca9a10e0e6bb5c00428c1ab0b9315020a17e34e28a43b51453d3a761254"
+    },
+    {
+      "kind": "call",
+      "id": "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb",
+      "request": {
+        "actor": "reviewer",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "doc-cfe550486ba06f8483d6",
+          "start": "2",
+          "count": "1",
+          "job_id": "review:preliminary",
+          "stage": "preliminary"
+        },
+        "id": "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "4a0ba161c537e7de0fa9c07dc7aa0c354129e10bc10fc856fd91c458451cf791",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "doc-cfe550486ba06f8483d6",
+            "start": "2",
+            "count": "1",
+            "job_id": "review:preliminary",
+            "stage": "preliminary"
+          },
+          "id": "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:doc-cfe550486ba06f8483d6",
+            "assigned_source",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "308fae34-bfab-4f33-92f5-7aabb4e49925",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "job_id",
+            "inspect:doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1a646cc5-15d4-4ad0-8088-3b6272041dd9",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "e38438be-2180-4991-807f-ca652d331d3b",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb",
+            "source_id",
+            "doc-cfe550486ba06f8483d6"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "1aa2c434-c6cf-46b2-a1da-4368d13fd4fb",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "f3a81ffa5591628e6308f98894f346a59bb41080a12b513e94de6917bec02018",
+      "resultHash": "3a05c7231a860699c8b7eefd86bab3c03b57ff2661fba664cea437651f376a24",
+      "result": "{\"source_id\": \"doc-cfe550486ba06f8483d6\", \"passages\": [{\"id\": \"passage-7688d4977d4521a6c7ecdcb0\", \"chunk\": 2, \"locator\": \"text, chunk 2\", \"text\": \"ERRATUM TO SECTION 1. The date 1864 given in Section 1 for the tower is the date on which the foundation stone was laid, and it was wrongly entered as the date of completion. The tower was finished on 9 October 1866, and the first peal was rung that autumn. Readers should now go back and read Section 1 again with this correction in mind.\", \"cites\": []}]}",
+      "sequence": 4,
+      "hash": "40af5b6d654dedb1019b885f604773364f4d4df971eeffd301f6df6e68af004f"
+    }
+  ],
+  "id": "6568d3a15fe58b90727e647e237baf65de73821c663222914052df1d665acd92"
+}

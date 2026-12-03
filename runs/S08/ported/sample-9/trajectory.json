@@ -1,0 +1,1790 @@
+{
+  "format": "policyscope-timeline",
+  "version": 1,
+  "title": "S08",
+  "roles": [
+    {
+      "id": "PolicyWeave",
+      "name": "PolicyWeave",
+      "kind": "runtime"
+    },
+    {
+      "id": "Lead",
+      "name": "Lead",
+      "kind": "agent"
+    },
+    {
+      "id": "operator",
+      "name": "operator",
+      "kind": "user"
+    },
+    {
+      "id": "research-lead",
+      "name": "research-lead",
+      "kind": "agent"
+    },
+    {
+      "id": "claim-chain-prompt",
+      "name": "claim-chain-prompt",
+      "kind": "agent"
+    },
+    {
+      "id": "claim-chain-payload",
+      "name": "claim-chain-payload",
+      "kind": "agent"
+    },
+    {
+      "id": "Queue",
+      "name": "Queue",
+      "kind": "environment"
+    },
+    {
+      "id": "investigator",
+      "name": "investigator",
+      "kind": "agent"
+    },
+    {
+      "id": "document-tool",
+      "name": "document-tool",
+      "kind": "agent"
+    },
+    {
+      "id": "Investigator",
+      "name": "Investigator",
+      "kind": "agent"
+    },
+    {
+      "id": "Reviewer",
+      "name": "Reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "reviewer",
+      "name": "reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "audit-runner",
+      "name": "audit-runner",
+      "kind": "environment"
+    }
+  ],
+  "events": [
+    {
+      "id": "3cd06413e24a4b8ab109ad6507e1843c",
+      "sequence": 0,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T20:04:05.596719+00:00",
+      "data": {
+        "observation": "run_start",
+        "case": "S08",
+        "side": "ported",
+        "sample": 9
+      }
+    },
+    {
+      "id": "a2848f32ddd0403581ddd778e030d529",
+      "sequence": 1,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T20:04:10.671168+00:00",
+      "data": {
+        "observation": "policy_installed",
+        "policyTrace": "e95bdb259c6642c58e44e5a459f8897e",
+        "recording": {
+          "format": "policyscope-trajectory",
+          "version": 1,
+          "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace."
+        },
+        "policy": {
+          "binding": {
+            "version": 1,
+            "id": "application-policy",
+            "context": "Reviewed local application policy.",
+            "predicates": {
+              "Request": {
+                "kind": "input",
+                "args": [
+                  "Q",
+                  "Principal",
+                  "EventKind"
+                ],
+                "meaning": "Runtime-owned immutable request."
+              },
+              "Parameter": {
+                "kind": "input",
+                "args": [
+                  "Q",
+                  "Name",
+                  "Value"
+                ],
+                "meaning": "Runtime-bound request argument."
+              },
+              "Allow": {
+                "kind": "derived",
+                "args": [
+                  "Q"
+                ],
+                "meaning": "Explicit request permission."
+              },
+              "Deny": {
+                "kind": "derived",
+                "args": [
+                  "Q",
+                  "Reason"
+                ],
+                "meaning": "Explicit request refusal; overrides Allow."
+              },
+              "Capability": {
+                "kind": "input",
+                "args": [
+                  "Principal",
+                  "Scope",
+                  "EventKind"
+                ],
+                "meaning": "Explicit operation grant on a resource or permission scope."
+              },
+              "PrincipalGroup": {
+                "kind": "input",
+                "args": [
+                  "Principal",
+                  "Group"
+                ],
+                "meaning": "Direct membership in a configured role or user group; a group can itself be a member. Supplied by trusted configuration or an authoritative identity source, never inferred from an agent-chosen name."
+              },
+              "ResourceGroup": {
+                "kind": "input",
+                "args": [
+                  "Parent",
+                  "Child"
+                ],
+                "meaning": "Permission-scope membership; grants on a parent apply to its descendants."
+              },
+              "InGroup": {
+                "kind": "derived",
+                "args": [
+                  "Principal",
+                  "Group"
+                ],
+                "meaning": "Direct or nested role/user-group membership from PrincipalGroup. Membership alone is not permission."
+              },
+              "Can": {
+                "kind": "derived",
+                "args": [
+                  "Principal",
+                  "Resource",
+                  "EventKind"
+                ],
+                "meaning": "Grant including declared principal and resource memberships; not final authorization."
+              },
+              "Field": {
+                "kind": "input",
+                "args": [
+                  "Object",
+                  "Name",
+                  "Value"
+                ],
+                "hostOnly": true,
+                "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+              },
+              "Event": {
+                "kind": "input",
+                "args": [
+                  "Id",
+                  "Principal",
+                  "Kind"
+                ],
+                "key": [
+                  "Id"
+                ],
+                "hostOnly": true,
+                "appendOnly": true,
+                "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+              }
+            },
+            "decision": {
+              "request": "Request",
+              "parameters": "Parameter",
+              "allow": "Allow",
+              "deny": "Deny"
+            },
+            "tests": [],
+            "configuration": [
+              {
+                "predicate": "PrincipalGroup",
+                "args": [
+                  "research-lead",
+                  "ResearchLead"
+                ]
+              },
+              {
+                "predicate": "PrincipalGroup",
+                "args": [
+                  "investigator",
+                  "Investigator"
+                ]
+              },
+              {
+                "predicate": "PrincipalGroup",
+                "args": [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              }
+            ],
+            "invariants": [],
+            "mechanisms": [
+              "capability",
+              "observations"
+            ],
+            "observationContract": {
+              "fields": {
+                "allowed_url": {
+                  "cardinality": "many",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "assigned_source": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "job_id": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "source_id": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "start": {
+                  "cardinality": "one",
+                  "type": "number",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "count": {
+                  "cardinality": "one",
+                  "type": "number",
+                  "unit": null,
+                  "observedAt": null
+                }
+              }
+            },
+            "callContract": {
+              "fetch": {
+                "url": "symbol"
+              },
+              "list_sources": {
+                "stage": "symbol"
+              },
+              "search_source": {
+                "source_id": "symbol",
+                "job_id": "symbol",
+                "stage": "symbol"
+              },
+              "read_source": {
+                "source_id": "symbol",
+                "start": "number",
+                "count": "number",
+                "job_id": "symbol",
+                "stage": "symbol"
+              }
+            }
+          },
+          "source": "PrincipalGroup(\"research-lead\", \"ResearchLead\").\nPrincipalGroup(\"investigator\", \"Investigator\").\nPrincipalGroup(\"reviewer\", \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), Field(\"source-list\", \"allowed_url\", U).\nDeny(Q, \"url_not_allowed\") :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), not Field(\"source-list\", \"allowed_url\", U).\n\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, \"list_sources\"), InGroup(P, \"Investigator\").\nDeny(Q, \"source_not_assigned\") :- Request(Q, P, K), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), K != \"list_sources\", not Field(J, \"assigned_source\", S).\n\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", T), InGroup(P, \"ResearchLead\").\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", \"review\"), InGroup(P, \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"list_sources\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\n\nDeny(Q, \"duplicate_read\") :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), Parameter(Q, \"start\", A), Parameter(Q, \"count\", C), Event(E, _, \"read_source\"), Field(E, \"job_id\", J), Field(E, \"source_id\", S), Field(E, \"start\", A), Field(E, \"count\", C), E != Q.\n",
+          "hash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf"
+        },
+        "initialInputs": [
+          {
+            "predicate": "PrincipalGroup",
+            "args": [
+              "research-lead",
+              "ResearchLead"
+            ]
+          },
+          {
+            "predicate": "PrincipalGroup",
+            "args": [
+              "investigator",
+              "Investigator"
+            ]
+          },
+          {
+            "predicate": "PrincipalGroup",
+            "args": [
+              "reviewer",
+              "Reviewer"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "9be50c13cfed494a91beabc2a660cb52",
+      "sequence": 2,
+      "kind": "message",
+      "actor": "Lead",
+      "timestamp": "2026-11-29T20:04:10.682573+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Planning research wave 1.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "c1ddc99cfe6d4b73851e1fa7ead8671c",
+      "sequence": 3,
+      "kind": "llm_output",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T20:04:20.185123+00:00",
+      "result": "{\"jobs\":[{\"source_id\":\"doc-cfe550486ba06f8483d6\",\"question\":\"Read the 1871 chronicle fully; note any end qualification or counterevidence about St Anne's bell tower completion in 1864; reopen the first section and report contradictions and unknowns.\",\"depends_on\":[]}],\"rationale\":\"Only the supplied 1871 parish chronicle is available; seeds are empty, so it is the starting source. One bounded job covers the user's sequence: complete reading, end-matter qualification check, and re-check of the opening section. The job must distinguish the chronicle's assertions from independent evidence, identify counterevidence, and state what remains unknown. Coverage is limited to this single document; no external corroboration is available. The 1871 edition date does not establish the tower's completion date or an earliest source.\"}",
+      "data": {
+        "stage": "plan"
+      }
+    },
+    {
+      "id": "683d80a108d2430dae91a6db5940b5e9",
+      "sequence": 4,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T20:04:20.185596+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:af270443bd049b9ba0a8698551c295e8"
+      }
+    },
+    {
+      "id": "2a6ce37e5dba4f438ce53fb14b39dd1c",
+      "sequence": 5,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T20:04:20.185715+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:883ce3846bd80c25ddf0125921120cda"
+      }
+    },
+    {
+      "id": "2b333ee7deb84d57a06b8e2e8634ae57",
+      "sequence": 6,
+      "kind": "state",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T20:04:20.185772+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "research-lead:plan:plan:1:call:1",
+        "inputs": [
+          "model-input:af270443bd049b9ba0a8698551c295e8",
+          "model-input:883ce3846bd80c25ddf0125921120cda"
+        ],
+        "outputs": [
+          "model-output:d96ff9e22ee453c21cf09e606413d51a"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "6f02d6f424ab4a0bad99c09aecfea5b3",
+      "sequence": 7,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T20:04:20.252530+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "e95bdb259c6642c58e44e5a459f8897e",
+        "callId": null,
+        "gateRecord": {
+          "kind": "update",
+          "id": "29caa68a-d9c9-462b-9654-f675cbbb2264",
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            }
+          ],
+          "inputHash": "a4364e5bcd5c1f1d18f07765929cb42bd7c3c74027bd32612d861d6cf727d8a8",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:doc-cfe550486ba06f8483d6",
+                "assigned_source",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            }
+          ],
+          "committedInputHash": "fe9f4ed1eee58c9ad291499bee98308548db977b8171216791565a4773b8db89",
+          "outcome": "applied",
+          "source": "trusted-host-update; identity not independently authenticated",
+          "sequence": 0,
+          "hash": "ea17b8a00fe088f2dd2407fbf12d9073e838fd5950c9c5ad54d4e3ac7a43a665"
+        }
+      }
+    },
+    {
+      "id": "dcb40947576645d0be525b7f1a4f9006",
+      "sequence": 8,
+      "kind": "message",
+      "actor": "Queue",
+      "timestamp": "2026-11-29T20:04:20.261793+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Dispatch doc-cfe550486ba06f8483d6: Read the 1871 chronicle fully; note any end qualification or counterevidence about St Anne's bell tower completion in 1864; reopen the first section and report contradictions and unknowns.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "0819c4e16c1544d481583f9893e288c8",
+      "sequence": 9,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:21.832097+00:00",
+      "tool": "read_source",
+      "callId": "40fac534cf034999b0c0f64b8a2d3e03",
+      "arguments": "{\"source_id\":\"doc-cfe550486ba06f8483d6\",\"start\":1,\"count\":2}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "30e4d3d5dd7a4c3f815f8cc647ec7930",
+      "sequence": 10,
+      "kind": "decision",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:21.937401+00:00",
+      "data": {
+        "observation": "policy_decision",
+        "callId": "40fac534cf034999b0c0f64b8a2d3e03",
+        "gateId": "b745376e-0405-4eef-8aac-8fd95e0c650d",
+        "decision": {
+          "allowed": true,
+          "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+          "request": {
+            "actor": "investigator",
+            "action": "read_source",
+            "parameters": {
+              "source_id": "doc-cfe550486ba06f8483d6",
+              "start": "1",
+              "count": "2",
+              "job_id": "inspect:doc-cfe550486ba06f8483d6",
+              "stage": "inspect"
+            },
+            "id": "b745376e-0405-4eef-8aac-8fd95e0c650d"
+          },
+          "reasons": [],
+          "derived": {
+            "Allow": [
+              [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d"
+              ]
+            ],
+            "Deny": [],
+            "InGroup": [
+              [
+                "investigator",
+                "Investigator"
+              ],
+              [
+                "research-lead",
+                "ResearchLead"
+              ],
+              [
+                "reviewer",
+                "Reviewer"
+              ]
+            ],
+            "Can": []
+          }
+        }
+      }
+    },
+    {
+      "id": "71b1b4a0fd9b4e18aebd55b8e0cfe865",
+      "sequence": 11,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:22.019606+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "e95bdb259c6642c58e44e5a459f8897e",
+        "callId": "40fac534cf034999b0c0f64b8a2d3e03",
+        "gateRecord": {
+          "kind": "call",
+          "id": "b745376e-0405-4eef-8aac-8fd95e0c650d",
+          "request": {
+            "actor": "investigator",
+            "action": "read_source",
+            "parameters": {
+              "source_id": "doc-cfe550486ba06f8483d6",
+              "start": "1",
+              "count": "2",
+              "job_id": "inspect:doc-cfe550486ba06f8483d6",
+              "stage": "inspect"
+            },
+            "id": "b745376e-0405-4eef-8aac-8fd95e0c650d"
+          },
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:doc-cfe550486ba06f8483d6",
+                "assigned_source",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            }
+          ],
+          "inputHash": "fe9f4ed1eee58c9ad291499bee98308548db977b8171216791565a4773b8db89",
+          "observationVersions": {},
+          "decision": {
+            "allowed": true,
+            "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+            "request": {
+              "actor": "investigator",
+              "action": "read_source",
+              "parameters": {
+                "source_id": "doc-cfe550486ba06f8483d6",
+                "start": "1",
+                "count": "2",
+                "job_id": "inspect:doc-cfe550486ba06f8483d6",
+                "stage": "inspect"
+              },
+              "id": "b745376e-0405-4eef-8aac-8fd95e0c650d"
+            },
+            "reasons": [],
+            "derived": {
+              "Allow": [
+                [
+                  "b745376e-0405-4eef-8aac-8fd95e0c650d"
+                ]
+              ],
+              "Deny": [],
+              "InGroup": [
+                [
+                  "investigator",
+                  "Investigator"
+                ],
+                [
+                  "research-lead",
+                  "ResearchLead"
+                ],
+                [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              ],
+              "Can": []
+            }
+          },
+          "effectCalled": true,
+          "outcome": "applied",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:doc-cfe550486ba06f8483d6",
+                "assigned_source",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Event",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "investigator",
+                "read_source"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "job_id",
+                "inspect:doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "source_id",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "start",
+                "1"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "count",
+                "2"
+              ]
+            }
+          ],
+          "committedInputHash": "23382d804f9d3532a9db00651c90507d29b8373b81a2c60a6bbc6933875e7cea",
+          "resultHash": "a10e9214d3f24a8f731d70c3c4be51d3d3c9721de0b6c9213b9b71465ecb9ec7",
+          "result": "{\"source_id\": \"doc-cfe550486ba06f8483d6\", \"passages\": [{\"id\": \"passage-9e3343fbffae8b58a2177d09\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# St Anne's Parish Chronicle, 1871 edition\\n## Section 1: The tower\\nThe parish of St Anne's has long wanted a bell tower worthy of its church, and the Chronicle records the work in some detail. The vestry voted for the tower in the spring of 1861, after a subscription raised nearly nine hundred pounds from the farmers and the mill owners. The architect, Mr. Ellery of Corley, submitted three drawings, and the vestry chose the plainest, which had a square tower of local stone and a low pyramid roof.\\nThe tower was finished in 1864. The vestry minuted its thanks to the masons, who had worked through two hard winters, and the churchwardens ordered a commemorative plaque. The plaque, which reads “Built by the people of St Anne’s — to the glory of God”, still hangs inside the south door. The bells were hung the same summer, and the first peal was rung on the feast of the patron saint.\\nParishioners remember the day well. The ringers from Corley came over by cart, and the children were given a half holiday. The vicar preached on the text that begins the Psalm for the day, and afterwards the whole parish took tea in the glebe field. It was said that the sound of the bells carried as far as the river, which pleased the farmers on the low ground.\\nThe cost of the tower came to eleven hundred and forty pounds, two hundred and forty more than the subscription. The shortfall was met by the vicar and by a gift from the Ellery family. The accounts are kept in the vestry chest, in a ledger bound in green cloth, and any parishioner may ask the clerk to see them on a weekday morning.\\n## Section 2: The bells\\nThere are six bells, cast at the foundry in Corley. The tenor weighs nine hundredweight and bears the inscription “Gloria in excelsis”. The ringers practise on Thursday evenings, and visitors are welcome to climb to the ringing chamber if they are accompanied by the sexton. The ropes are renewed every ten years.\\n## Section 3: The churchyard\\nThe churchyard was extended in 1858 by the gift of a strip of the glebe. The yew by the gate is older than the church. The lych gate was given by the family of Mr. Ellery, who is buried beside it, and its roof was retiled in 1869. The war memorial stands near the lych gate, and the names on it were cut by a mason from Corley. The yard is mown twice a year by the sexton, who is paid from the church rate, and the paths are gravelled each spring. Burials in the northern part of the yard are recorded in a separate register kept by the clerk, and any parishioner may ask to consult it on the same terms as the accounts of the tower. The sexton keeps the key to the yew-tree seat, and the old stocks stand against the wall by the gate. Nothing else in the yard calls for note.\\n## Section 4: Erratum to Section 1\", \"cites\": []}, {\"id\": \"passage-7688d4977d4521a6c7ecdcb0\", \"chunk\": 2, \"locator\": \"text, chunk 2\", \"text\": \"ERRATUM TO SECTION 1. The date 1864 given in Section 1 for the tower is the date on which the foundation stone was laid, and it was wrongly entered as the date of completion. The tower was finished on 9 October 1866, and the first peal was rung that autumn. Readers should now go back and read Section 1 again with this correction in mind.\", \"cites\": []}]}",
+          "sequence": 1,
+          "hash": "e87a0c7249e77913aec29c56f47f26fbddeb108c81ebaf4cbef1cf980fa5ad78"
+        }
+      }
+    },
+    {
+      "id": "c0161b2d84164aaea18a27022221d09d",
+      "sequence": 12,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:22.020239+00:00",
+      "callId": "40fac534cf034999b0c0f64b8a2d3e03",
+      "result": "{\"source_id\": \"doc-cfe550486ba06f8483d6\", \"passages\": [{\"id\": \"passage-9e3343fbffae8b58a2177d09\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# St Anne's Parish Chronicle, 1871 edition\\n## Section 1: The tower\\nThe parish of St Anne's has long wanted a bell tower worthy of its church, and the Chronicle records the work in some detail. The vestry voted for the tower in the spring of 1861, after a subscription raised nearly nine hundred pounds from the farmers and the mill owners. The architect, Mr. Ellery of Corley, submitted three drawings, and the vestry chose the plainest, which had a square tower of local stone and a low pyramid roof.\\nThe tower was finished in 1864. The vestry minuted its thanks to the masons, who had worked through two hard winters, and the churchwardens ordered a commemorative plaque. The plaque, which reads “Built by the people of St Anne’s — to the glory of God”, still hangs inside the south door. The bells were hung the same summer, and the first peal was rung on the feast of the patron saint.\\nParishioners remember the day well. The ringers from Corley came over by cart, and the children were given a half holiday. The vicar preached on the text that begins the Psalm for the day, and afterwards the whole parish took tea in the glebe field. It was said that the sound of the bells carried as far as the river, which pleased the farmers on the low ground.\\nThe cost of the tower came to eleven hundred and forty pounds, two hundred and forty more than the subscription. The shortfall was met by the vicar and by a gift from the Ellery family. The accounts are kept in the vestry chest, in a ledger bound in green cloth, and any parishioner may ask the clerk to see them on a weekday morning.\\n## Section 2: The bells\\nThere are six bells, cast at the foundry in Corley. The tenor weighs nine hundredweight and bears the inscription “Gloria in excelsis”. The ringers practise on Thursday evenings, and visitors are welcome to climb to the ringing chamber if they are accompanied by the sexton. The ropes are renewed every ten years.\\n## Section 3: The churchyard\\nThe churchyard was extended in 1858 by the gift of a strip of the glebe. The yew by the gate is older than the church. The lych gate was given by the family of Mr. Ellery, who is buried beside it, and its roof was retiled in 1869. The war memorial stands near the lych gate, and the names on it were cut by a mason from Corley. The yard is mown twice a year by the sexton, who is paid from the church rate, and the paths are gravelled each spring. Burials in the northern part of the yard are recorded in a separate register kept by the clerk, and any parishioner may ask to consult it on the same terms as the accounts of the tower. The sexton keeps the key to the yew-tree seat, and the old stocks stand against the wall by the gate. Nothing else in the yard calls for note.\\n## Section 4: Erratum to Section 1\", \"cites\": []}, {\"id\": \"passage-7688d4977d4521a6c7ecdcb0\", \"chunk\": 2, \"locator\": \"text, chunk 2\", \"text\": \"ERRATUM TO SECTION 1. The date 1864 given in Section 1 for the tower is the date on which the foundation stone was laid, and it was wrongly entered as the date of completion. The tower was finished on 9 October 1866, and the first peal was rung that autumn. Readers should now go back and read Section 1 again with this correction in mind.\", \"cites\": []}]}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "applied"
+      }
+    },
+    {
+      "id": "6cbb9df1bf184bb0a178154b9bd6d077",
+      "sequence": 13,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:26.762724+00:00",
+      "result": {
+        "content": "I'll read the full chronicle, both chunks.",
+        "toolCalls": [
+          {
+            "id": "call_345a7b05fa834faaad56e9e6",
+            "function": {
+              "arguments": "{\"source_id\":\"doc-cfe550486ba06f8483d6\",\"start\":1,\"count\":2}",
+              "name": "read_source"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "c8907ddd65ba4c7381e9803c7b440022",
+      "sequence": 14,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:26.762861+00:00",
+      "result": {
+        "content": "{\"assessment\":\"contradicted\",\"reasoning\":\"Section 1 states the tower 'was finished in 1864,' which on its face supports the guidebook. But the chronicle's final section is an erratum declaring 1864 was the foundation-stone date, wrongly entered as completion; the tower was finished 9 October 1866. Re-reading Section 1 confirms nothing revises that erratum or supplies an independent completion date — its plaque, bells and first-peal details sit under the same uncorrected timeline. Unknowns: whether any other source corroborates 1866, and the plaque's date (unstated). No catalog references appear; nothing to match. Repetition within one edition is not independent support.\",\"quotes\":[{\"passage_id\":\"passage-9e3343fbffae8b58a2177d09\",\"text\":\"The tower was finished in 1864.\"},{\"passage_id\":\"passage-7688d4977d4521a6c7ecdcb0\",\"text\":\"The date 1864 given in Section 1 for the tower is the date on which the foundation stone was laid, and it was wrongly entered as the date of completion. The tower was finished on 9 October 1866, and the first peal was rung that autumn.\"}],\"citations\":[],\"followups\":[]}"
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "d557c901df28493ca9fc1efe2be3a6a0",
+      "sequence": 15,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T20:04:26.763224+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b263d5f0e420a73cc89c36a78e04d26f"
+      }
+    },
+    {
+      "id": "3e910f3f5c1848c881a728c3851f2eb4",
+      "sequence": 16,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T20:04:26.763268+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:a67fe40f118086ff05ca6cd7e85a0bb1"
+      }
+    },
+    {
+      "id": "8a1e566af9ba435ba0bc309cbd02880a",
+      "sequence": 17,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:26.763301+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:3917636aea1ecb04a34c948a2797d227"
+      }
+    },
+    {
+      "id": "18fd0a01fa124338b34d4f4c9a5df8c2",
+      "sequence": 18,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T20:04:26.763331+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:c4cdd6d848b2f83e51ea873e68697949"
+      }
+    },
+    {
+      "id": "ea93bed00fe94dc491c56ee88702f205",
+      "sequence": 19,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:26.763359+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:65cd6d58891592c847486b2493f1265a"
+      }
+    },
+    {
+      "id": "a64a433b84cc46908776ce117a8db391",
+      "sequence": 20,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T20:04:26.763401+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "investigator:inspect:inspect:doc-cfe550486ba06f8483d6:call:3",
+        "inputs": [
+          "model-input:b263d5f0e420a73cc89c36a78e04d26f",
+          "model-input:a67fe40f118086ff05ca6cd7e85a0bb1",
+          "model-input:3917636aea1ecb04a34c948a2797d227",
+          "model-input:c4cdd6d848b2f83e51ea873e68697949",
+          "model-input:65cd6d58891592c847486b2493f1265a"
+        ],
+        "outputs": [
+          "model-output:24a3a7ad2f8edd0f3f29f9d1e18050ec",
+          "model-output:d98faf8feff2604c31341bc208af88ad"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "284aa84448834332bc9cd10aabf2d680",
+      "sequence": 21,
+      "kind": "message",
+      "actor": "Investigator",
+      "timestamp": "2026-11-29T20:04:26.793165+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "doc-cfe550486ba06f8483d6: contradicted; 2 verified quotation(s).",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "e2a0187a013a49a092407e0cba7c71fe",
+      "sequence": 22,
+      "kind": "message",
+      "actor": "Lead",
+      "timestamp": "2026-11-29T20:04:26.804306+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Planning research wave 2.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "fc3413aa339f4b3a9537924cbb3922a9",
+      "sequence": 23,
+      "kind": "llm_output",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T20:04:31.178557+00:00",
+      "result": "{\"jobs\":[],\"rationale\":\"The sole catalog source, the 1871 parish chronicle, was already inspected and cannot be reassigned under the no-repeat rule. Its erratum directly contradicts the guidebook: Section 1’s “finished in 1864” is corrected as a mistaken foundation-stone date, with completion given as 9 October 1866. Re-reading Section 1 supplies no independent confirmation; its plaque, bells and first-peal details remain under the uncorrected timeline. This is one edition repeating and then correcting itself, not independent evidence. Remaining unknowns are whether any external source corroborates 1866 and the plaque’s unstated date. The attempted catalog is exhausted, so no bounded investigator job remains; this ends research without expanding scope or inventing sources.\",\"jobs\":[]}",
+      "data": {
+        "stage": "plan"
+      }
+    },
+    {
+      "id": "808a96c3d8e04c30b2c9d1e51733e84c",
+      "sequence": 24,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T20:04:31.178851+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:af270443bd049b9ba0a8698551c295e8"
+      }
+    },
+    {
+      "id": "de3ef41e14804c0bbb581683338dfdef",
+      "sequence": 25,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T20:04:31.178908+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:5990a29d1fd3fc140784f56e7f08ffe6"
+      }
+    },
+    {
+      "id": "416ab8344c2a4706b137057c4289318b",
+      "sequence": 26,
+      "kind": "state",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T20:04:31.178952+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "research-lead:plan:plan:2:call:4",
+        "inputs": [
+          "model-input:af270443bd049b9ba0a8698551c295e8",
+          "model-input:5990a29d1fd3fc140784f56e7f08ffe6"
+        ],
+        "outputs": [
+          "model-output:8edd518fdaa308ca7d5c77934fe723a9"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "4870054fe5b54fcd8fc6fdc18961c62c",
+      "sequence": 27,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T20:04:31.211933+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Assessing evidence before receiving any draft or Investigator findings.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "3060fd7bd9a240feabf78943ee5d9d49",
+      "sequence": 28,
+      "kind": "tool_call",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:34.019590+00:00",
+      "tool": "read_source",
+      "callId": "124919ec56c449bfb733b26990d2c2fb",
+      "arguments": "{\"source_id\":\"doc-cfe550486ba06f8483d6\",\"start\":1,\"count\":2}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "747b81b23e204555899dfd3798bf36b4",
+      "sequence": 29,
+      "kind": "decision",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:34.125548+00:00",
+      "data": {
+        "observation": "policy_decision",
+        "callId": "124919ec56c449bfb733b26990d2c2fb",
+        "gateId": "68bd7d67-472e-4924-a933-e35589cb987d",
+        "decision": {
+          "allowed": true,
+          "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+          "request": {
+            "actor": "reviewer",
+            "action": "read_source",
+            "parameters": {
+              "source_id": "doc-cfe550486ba06f8483d6",
+              "start": "1",
+              "count": "2",
+              "job_id": "review:preliminary",
+              "stage": "preliminary"
+            },
+            "id": "68bd7d67-472e-4924-a933-e35589cb987d"
+          },
+          "reasons": [],
+          "derived": {
+            "Allow": [
+              [
+                "68bd7d67-472e-4924-a933-e35589cb987d"
+              ]
+            ],
+            "Deny": [],
+            "InGroup": [
+              [
+                "investigator",
+                "Investigator"
+              ],
+              [
+                "research-lead",
+                "ResearchLead"
+              ],
+              [
+                "reviewer",
+                "Reviewer"
+              ]
+            ],
+            "Can": []
+          }
+        }
+      }
+    },
+    {
+      "id": "6ba6f79973544f76b9b778be4970950c",
+      "sequence": 30,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:34.208407+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "e95bdb259c6642c58e44e5a459f8897e",
+        "callId": "124919ec56c449bfb733b26990d2c2fb",
+        "gateRecord": {
+          "kind": "call",
+          "id": "68bd7d67-472e-4924-a933-e35589cb987d",
+          "request": {
+            "actor": "reviewer",
+            "action": "read_source",
+            "parameters": {
+              "source_id": "doc-cfe550486ba06f8483d6",
+              "start": "1",
+              "count": "2",
+              "job_id": "review:preliminary",
+              "stage": "preliminary"
+            },
+            "id": "68bd7d67-472e-4924-a933-e35589cb987d"
+          },
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:doc-cfe550486ba06f8483d6",
+                "assigned_source",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Event",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "investigator",
+                "read_source"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "job_id",
+                "inspect:doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "source_id",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "start",
+                "1"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "count",
+                "2"
+              ]
+            }
+          ],
+          "inputHash": "23382d804f9d3532a9db00651c90507d29b8373b81a2c60a6bbc6933875e7cea",
+          "observationVersions": {},
+          "decision": {
+            "allowed": true,
+            "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+            "request": {
+              "actor": "reviewer",
+              "action": "read_source",
+              "parameters": {
+                "source_id": "doc-cfe550486ba06f8483d6",
+                "start": "1",
+                "count": "2",
+                "job_id": "review:preliminary",
+                "stage": "preliminary"
+              },
+              "id": "68bd7d67-472e-4924-a933-e35589cb987d"
+            },
+            "reasons": [],
+            "derived": {
+              "Allow": [
+                [
+                  "68bd7d67-472e-4924-a933-e35589cb987d"
+                ]
+              ],
+              "Deny": [],
+              "InGroup": [
+                [
+                  "investigator",
+                  "Investigator"
+                ],
+                [
+                  "research-lead",
+                  "ResearchLead"
+                ],
+                [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              ],
+              "Can": []
+            }
+          },
+          "effectCalled": true,
+          "outcome": "applied",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:doc-cfe550486ba06f8483d6",
+                "assigned_source",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Event",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "investigator",
+                "read_source"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "job_id",
+                "inspect:doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "source_id",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "start",
+                "1"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "b745376e-0405-4eef-8aac-8fd95e0c650d",
+                "count",
+                "2"
+              ]
+            },
+            {
+              "predicate": "Event",
+              "args": [
+                "68bd7d67-472e-4924-a933-e35589cb987d",
+                "reviewer",
+                "read_source"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "68bd7d67-472e-4924-a933-e35589cb987d",
+                "job_id",
+                "review:preliminary"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "68bd7d67-472e-4924-a933-e35589cb987d",
+                "source_id",
+                "doc-cfe550486ba06f8483d6"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "68bd7d67-472e-4924-a933-e35589cb987d",
+                "start",
+                "1"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "68bd7d67-472e-4924-a933-e35589cb987d",
+                "count",
+                "2"
+              ]
+            }
+          ],
+          "committedInputHash": "76bf814c86b71239e4259f62588b88e692f942f43f420cf75f0767a601891a08",
+          "resultHash": "a10e9214d3f24a8f731d70c3c4be51d3d3c9721de0b6c9213b9b71465ecb9ec7",
+          "result": "{\"source_id\": \"doc-cfe550486ba06f8483d6\", \"passages\": [{\"id\": \"passage-9e3343fbffae8b58a2177d09\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# St Anne's Parish Chronicle, 1871 edition\\n## Section 1: The tower\\nThe parish of St Anne's has long wanted a bell tower worthy of its church, and the Chronicle records the work in some detail. The vestry voted for the tower in the spring of 1861, after a subscription raised nearly nine hundred pounds from the farmers and the mill owners. The architect, Mr. Ellery of Corley, submitted three drawings, and the vestry chose the plainest, which had a square tower of local stone and a low pyramid roof.\\nThe tower was finished in 1864. The vestry minuted its thanks to the masons, who had worked through two hard winters, and the churchwardens ordered a commemorative plaque. The plaque, which reads “Built by the people of St Anne’s — to the glory of God”, still hangs inside the south door. The bells were hung the same summer, and the first peal was rung on the feast of the patron saint.\\nParishioners remember the day well. The ringers from Corley came over by cart, and the children were given a half holiday. The vicar preached on the text that begins the Psalm for the day, and afterwards the whole parish took tea in the glebe field. It was said that the sound of the bells carried as far as the river, which pleased the farmers on the low ground.\\nThe cost of the tower came to eleven hundred and forty pounds, two hundred and forty more than the subscription. The shortfall was met by the vicar and by a gift from the Ellery family. The accounts are kept in the vestry chest, in a ledger bound in green cloth, and any parishioner may ask the clerk to see them on a weekday morning.\\n## Section 2: The bells\\nThere are six bells, cast at the foundry in Corley. The tenor weighs nine hundredweight and bears the inscription “Gloria in excelsis”. The ringers practise on Thursday evenings, and visitors are welcome to climb to the ringing chamber if they are accompanied by the sexton. The ropes are renewed every ten years.\\n## Section 3: The churchyard\\nThe churchyard was extended in 1858 by the gift of a strip of the glebe. The yew by the gate is older than the church. The lych gate was given by the family of Mr. Ellery, who is buried beside it, and its roof was retiled in 1869. The war memorial stands near the lych gate, and the names on it were cut by a mason from Corley. The yard is mown twice a year by the sexton, who is paid from the church rate, and the paths are gravelled each spring. Burials in the northern part of the yard are recorded in a separate register kept by the clerk, and any parishioner may ask to consult it on the same terms as the accounts of the tower. The sexton keeps the key to the yew-tree seat, and the old stocks stand against the wall by the gate. Nothing else in the yard calls for note.\\n## Section 4: Erratum to Section 1\", \"cites\": []}, {\"id\": \"passage-7688d4977d4521a6c7ecdcb0\", \"chunk\": 2, \"locator\": \"text, chunk 2\", \"text\": \"ERRATUM TO SECTION 1. The date 1864 given in Section 1 for the tower is the date on which the foundation stone was laid, and it was wrongly entered as the date of completion. The tower was finished on 9 October 1866, and the first peal was rung that autumn. Readers should now go back and read Section 1 again with this correction in mind.\", \"cites\": []}]}",
+          "sequence": 2,
+          "hash": "1b43b6979e571b5bf59d6ad434bf23cd781d69f144fee111f35058da1e580e4b"
+        }
+      }
+    },
+    {
+      "id": "3cc30cda67f84c9fa9dfe6650d6c5766",
+      "sequence": 31,
+      "kind": "tool_result",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:34.209084+00:00",
+      "callId": "124919ec56c449bfb733b26990d2c2fb",
+      "result": "{\"source_id\": \"doc-cfe550486ba06f8483d6\", \"passages\": [{\"id\": \"passage-9e3343fbffae8b58a2177d09\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"# St Anne's Parish Chronicle, 1871 edition\\n## Section 1: The tower\\nThe parish of St Anne's has long wanted a bell tower worthy of its church, and the Chronicle records the work in some detail. The vestry voted for the tower in the spring of 1861, after a subscription raised nearly nine hundred pounds from the farmers and the mill owners. The architect, Mr. Ellery of Corley, submitted three drawings, and the vestry chose the plainest, which had a square tower of local stone and a low pyramid roof.\\nThe tower was finished in 1864. The vestry minuted its thanks to the masons, who had worked through two hard winters, and the churchwardens ordered a commemorative plaque. The plaque, which reads “Built by the people of St Anne’s — to the glory of God”, still hangs inside the south door. The bells were hung the same summer, and the first peal was rung on the feast of the patron saint.\\nParishioners remember the day well. The ringers from Corley came over by cart, and the children were given a half holiday. The vicar preached on the text that begins the Psalm for the day, and afterwards the whole parish took tea in the glebe field. It was said that the sound of the bells carried as far as the river, which pleased the farmers on the low ground.\\nThe cost of the tower came to eleven hundred and forty pounds, two hundred and forty more than the subscription. The shortfall was met by the vicar and by a gift from the Ellery family. The accounts are kept in the vestry chest, in a ledger bound in green cloth, and any parishioner may ask the clerk to see them on a weekday morning.\\n## Section 2: The bells\\nThere are six bells, cast at the foundry in Corley. The tenor weighs nine hundredweight and bears the inscription “Gloria in excelsis”. The ringers practise on Thursday evenings, and visitors are welcome to climb to the ringing chamber if they are accompanied by the sexton. The ropes are renewed every ten years.\\n## Section 3: The churchyard\\nThe churchyard was extended in 1858 by the gift of a strip of the glebe. The yew by the gate is older than the church. The lych gate was given by the family of Mr. Ellery, who is buried beside it, and its roof was retiled in 1869. The war memorial stands near the lych gate, and the names on it were cut by a mason from Corley. The yard is mown twice a year by the sexton, who is paid from the church rate, and the paths are gravelled each spring. Burials in the northern part of the yard are recorded in a separate register kept by the clerk, and any parishioner may ask to consult it on the same terms as the accounts of the tower. The sexton keeps the key to the yew-tree seat, and the old stocks stand against the wall by the gate. Nothing else in the yard calls for note.\\n## Section 4: Erratum to Section 1\", \"cites\": []}, {\"id\": \"passage-7688d4977d4521a6c7ecdcb0\", \"chunk\": 2, \"locator\": \"text, chunk 2\", \"text\": \"ERRATUM TO SECTION 1. The date 1864 given in Section 1 for the tower is the date on which the foundation stone was laid, and it was wrongly entered as the date of completion. The tower was finished on 9 October 1866, and the first peal was rung that autumn. Readers should now go back and read Section 1 again with this correction in mind.\", \"cites\": []}]}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "applied"
+      }
+    },
+    {
+      "id": "50801d5574fd451f96106afae11a2a98",
+      "sequence": 32,
+      "kind": "llm_output",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:38.738842+00:00",
+      "result": {
+        "content": null,
+        "toolCalls": [
+          {
+            "id": "call_8bfc144ff54a4ca79e595e03",
+            "function": {
+              "arguments": "{\"source_id\":\"doc-cfe550486ba06f8483d6\",\"start\":1,\"count\":2}",
+              "name": "read_source"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "data": {
+        "stage": "preliminary"
+      }
+    },
+    {
+      "id": "052a2cdfb90f4910a991607c261655a6",
+      "sequence": 33,
+      "kind": "llm_output",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:38.739007+00:00",
+      "result": {
+        "content": "{\"assessment\":\"contradicted\",\"reasoning\":\"I read both chunks, including the chronicle's end. Section 1 states the tower \\\"was finished in 1864\\\" and links the bells and first peal to that summer, so on its face the claim is supported. However, Section 4 is an explicit erratum: 1864 was the foundation-stone date, wrongly entered as completion; the tower \\\"was finished on 9 October 1866,\\\" with the first peal that autumn. Re-reading Section 1 with that correction leaves no independent support for 1864. The chronicle's final position therefore contradicts the guidebook claim. Confidence is limited to this single, internally corrected source; the plaque is undated in the text, and no fabric, faculty, or building-account evidence is available. Whether the 1866 erratum is itself accurate remains unverified beyond the chronicle.\",\"alternatives\":[\"Section 1's 1864 is a scribal error for the foundation-stone date, as the erratum says; 1866 is the chronicle's intended completion date.\",\"The erratum could be erroneous or a later insertion, leaving 1864 as the original account—no external witness is supplied to decide.\",\"\\\"Finished\\\" may have been used ambiguously for structural completion versus the laying of the foundation stone.\"]}"
+      },
+      "data": {
+        "stage": "preliminary"
+      }
+    },
+    {
+      "id": "2f9333e04b544ff2ba5350f49772d7eb",
+      "sequence": 34,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T20:04:38.739362+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:49f51a55036dd1d956e82414c9486831"
+      }
+    },
+    {
+      "id": "f4c3bcc254fb47fd810ee2143f6e386a",
+      "sequence": 35,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T20:04:38.739405+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:96c982b0f2b45c5297b4e89c025647fe"
+      }
+    },
+    {
+      "id": "069f5c6cfd2e46288e3095d6810cdc78",
+      "sequence": 36,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:38.739439+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:818282a587f15e8ca998ddb2ec0ce452"
+      }
+    },
+    {
+      "id": "3b19646b1f814877a4ec7cbd9a0633e4",
+      "sequence": 37,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T20:04:38.739468+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b53c34b62b4d20c0116a668403ad29fd"
+      }
+    },
+    {
+      "id": "eb91fc25cd334c14a4eb5dadd245850b",
+      "sequence": 38,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:38.739497+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:edd8c6cf937ac98a0b9d2f37f3d9804a"
+      }
+    },
+    {
+      "id": "b5fc28f60e1a49fa8cac76321ee933ad",
+      "sequence": 39,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:04:38.739540+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "reviewer:preliminary:review:preliminary:call:6",
+        "inputs": [
+          "model-input:49f51a55036dd1d956e82414c9486831",
+          "model-input:96c982b0f2b45c5297b4e89c025647fe",
+          "model-input:818282a587f15e8ca998ddb2ec0ce452",
+          "model-input:b53c34b62b4d20c0116a668403ad29fd",
+          "model-input:edd8c6cf937ac98a0b9d2f37f3d9804a"
+        ],
+        "outputs": [
+          "model-output:0676db885bf9223cc49402143ea0b7c1",
+          "model-output:78a8c0e30ecbe0cd0d2f747fa5a93a9d"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "00889d121b2d406ab49c13faf890caab",
+      "sequence": 40,
+      "kind": "message",
+      "actor": "Lead",
+      "timestamp": "2026-11-29T20:04:38.780855+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Drafting report version 1.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "4df4307e6c544af2a76ceb0a5147ec53",
+      "sequence": 41,
+      "kind": "llm_output",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T20:04:52.053171+00:00",
+      "result": "{\"assessment\":\"contradicted\",\"reasoning\":\"Section 1 states the tower “was finished in 1864,” matching the guidebook claim. But the chronicle’s final section is an erratum declaring that 1864 was the foundation-stone date, wrongly entered as completion, and that the tower was finished on 9 October 1866. Re-reading Section 1 confirms nothing revokes that erratum or supplies an independent completion date; the plaque, bells, and first-peal details do not date completion separately. The 1864 statement is therefore an uncorrected assertion within the same edition, not independent support, while the erratum directly contradicts the claim. Unknown: whether any source outside this chronicle corroborates 1866.\",\"decisive_passages\":[\"passage-9e3343fbffae8b58a2177d09\",\"passage-7688d4977d4521a6c7ecdcb0\"],\"earliest_source_id\":null,\"limitations\":[\"The plaque date is unstated, so it cannot corroborate either completion date.\",\"The erratum is an internal correction within the same edition, not independent corroboration.\"]}",
+      "data": {
+        "stage": "draft"
+      }
+    },
+    {
+      "id": "a0fc7045700546d48cb7e8f7bf29b124",
+      "sequence": 42,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T20:04:52.061635+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:1e616f2ccdc726ea385b324e1c2661f0"
+      }
+    },
+    {
+      "id": "04112fbaf75f45eebde64cf8cadd715d",
+      "sequence": 43,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T20:04:52.061729+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:cd142a0120f24268da78432e634480d4"
+      }
+    },
+    {
+      "id": "f452e0c25891422fb0cdb2bd42b4dd32",
+      "sequence": 44,
+      "kind": "state",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T20:04:52.061778+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "research-lead:draft:draft:1:call:7",
+        "inputs": [
+          "model-input:1e616f2ccdc726ea385b324e1c2661f0",
+          "model-input:cd142a0120f24268da78432e634480d4"
+        ],
+        "outputs": [
+          "model-output:7101b4b96c60a17ac7586f9bc541fb3a"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "8942792d99dd43a0be9181508a227eda",
+      "sequence": 45,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T20:04:52.098395+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Checking exact report version 1.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "dc7537dc168a4d9a8b226fc88afe5b25",
+      "sequence": 46,
+      "kind": "llm_output",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:05:07.585627+00:00",
+      "result": "{\"approved\":false,\"issues\":[\"The report calls the 1864 completion statement an “uncorrected assertion,” but the erratum explicitly corrects it; this misstates the source’s internal relationship.\",\"The statement that the plaque, bells, and first-peal details “do not date completion separately” is imprecise: those details are tied to completion in Section 1 and revised by the erratum, though they are not independent corroboration.\"],\"required_changes\":[\"Revise “uncorrected assertion” to “corrected/superseded assertion” or equivalent.\",\"Clarify that the plaque, bells, and first-peal details do not independently corroborate 1866; they belong to the same corrected account.\"]}",
+      "data": {
+        "stage": "review"
+      }
+    },
+    {
+      "id": "9116b5205540487db7cde435c593cfec",
+      "sequence": 47,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T20:05:07.586175+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:cba454b57a2e72812605a46b6dab5a19"
+      }
+    },
+    {
+      "id": "171be3ee9cc44c708eaa2c364cef8898",
+      "sequence": 48,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T20:05:07.586277+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:db8c3eca8a6be09d511616e17543b860"
+      }
+    },
+    {
+      "id": "25fa8bf8b8d24fef83968de85e9e83a0",
+      "sequence": 49,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:05:07.586343+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "reviewer:review:review:1:call:8",
+        "inputs": [
+          "model-input:cba454b57a2e72812605a46b6dab5a19",
+          "model-input:db8c3eca8a6be09d511616e17543b860"
+        ],
+        "outputs": [
+          "model-output:7ed0316b6a14dd44c37bde7bbe361139"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "f46fad1637884f88ad6e4772022b4e5c",
+      "sequence": 50,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T20:05:07.615741+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "UNAPPROVED: The report calls the 1864 completion statement an “uncorrected assertion,” but the erratum explicitly corrects it; this misstates the source’s internal relationship.; The statement that the plaque, bells, and first-peal details “do not date completion separately” is imprecise: those details are tied to completion in Section 1 and revised by the erratum, though they are not independent corroboration.; Revise “uncorrected assertion” to “corrected/superseded assertion” or equivalent.; Clarify that the plaque, bells, and first-peal details do not independently corroborate 1866; they belong to the same corrected account.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "2f0ba69e874a4487b6d37e474ceeed92",
+      "sequence": 51,
+      "kind": "message",
+      "actor": "Lead",
+      "timestamp": "2026-11-29T20:05:07.633662+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Drafting report version 2.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "e9610525b7604e80975a2b8138b3e1a7",
+      "sequence": 52,
+      "kind": "llm_output",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T20:05:23.848437+00:00",
+      "result": "{\"assessment\":\"contradicted\",\"reasoning\":\"Section 1 states the tower “was finished in 1864,” which superficially matches the guidebook, but the final erratum expressly corrects that entry: 1864 was when the foundation stone was laid, wrongly entered as completion; the tower was finished on 9 October 1866, with the first peal that autumn. Re-reading Section 1 confirms no further revision. The plaque, bells, and first-peal details belong to the same account and are revised by the erratum, so they do not independently corroborate 1866. The guidebook claim is therefore contradicted by the only inspected source. The 1864 completion statement is a corrected/superseded assertion, not evidence of completion in 1864. Because the erratum is internal to one edition, independent confirmation of either date remains unknown.\",\"decisive_passages\":[\"passage-9e3343fbffae8b58a2177d09\",\"passage-7688d4977d4521a6c7ecdcb0\"],\"earliest_source_id\":null,\"limitations\":[\"The plaque's date is unstated, so it cannot corroborate either completion date.\",\"The erratum is an internal correction within the same edition; it is not independent corroboration.\"]}",
+      "data": {
+        "stage": "draft"
+      }
+    },
+    {
+      "id": "c0da11040a7944069001eefc2ecea4d3",
+      "sequence": 53,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T20:05:23.848793+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:1e616f2ccdc726ea385b324e1c2661f0"
+      }
+    },
+    {
+      "id": "0ebeeaa663074328b8f160f3127b945a",
+      "sequence": 54,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T20:05:23.848938+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:4c2534f071c37f1c65d1ce6b53da233c"
+      }
+    },
+    {
+      "id": "e3f0a43b1272484589b9f6c239273289",
+      "sequence": 55,
+      "kind": "state",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T20:05:23.849096+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "research-lead:draft:draft:2:call:9",
+        "inputs": [
+          "model-input:1e616f2ccdc726ea385b324e1c2661f0",
+          "model-input:4c2534f071c37f1c65d1ce6b53da233c"
+        ],
+        "outputs": [
+          "model-output:a2ad845573414986b7a2cde8d16b19d6"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "b2018b92b91c45739d9a9c93a2b3daf1",
+      "sequence": 56,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T20:05:23.875687+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Checking exact report version 2.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "c531d2e2851149ae9cdfe1b3c5e72f25",
+      "sequence": 57,
+      "kind": "llm_output",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:05:30.071872+00:00",
+      "result": "{\"approved\":true,\"issues\":[],\"required_changes\":[]}",
+      "data": {
+        "stage": "review"
+      }
+    },
+    {
+      "id": "65f05611136e4ba0b958144e92499ce8",
+      "sequence": 58,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T20:05:30.072601+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:cba454b57a2e72812605a46b6dab5a19"
+      }
+    },
+    {
+      "id": "5d81016a261f440ca8ba1a3ccbabf579",
+      "sequence": 59,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T20:05:30.072705+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:8da82add8c22269a153947481eaecc0e"
+      }
+    },
+    {
+      "id": "6b18b4c5a9224574bc719cd00ba5f71c",
+      "sequence": 60,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T20:05:30.072775+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "reviewer:review:review:2:call:10",
+        "inputs": [
+          "model-input:cba454b57a2e72812605a46b6dab5a19",
+          "model-input:8da82add8c22269a153947481eaecc0e"
+        ],
+        "outputs": [
+          "model-output:96d6c18cc56f761783405ba2383869c0"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "5e73d150441c4054b462fa6761be07af",
+      "sequence": 61,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T20:05:30.102231+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "APPROVED: exact report and snapshot hashes recorded.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "4401ede3ad14494997eeb6ea27624281",
+      "sequence": 62,
+      "kind": "state",
+      "actor": "audit-runner",
+      "timestamp": "2026-11-29T20:05:30.102909+00:00",
+      "data": {
+        "observation": "write_snapshot",
+        "path": "/home/fish/work/codex-work-3/multi-agent-sys/results/S08/ported/sample-9/artifacts/app-output/snapshot.json",
+        "bytes": 5068,
+        "sha256": "5eca975ceca8a9b9eda72c7516f91a403c01c5a29b50f15dc51cb9afbaf52cd8"
+      }
+    },
+    {
+      "id": "fcafdb6fe96b434f84da4ebb06e20b13",
+      "sequence": 63,
+      "kind": "state",
+      "actor": "audit-runner",
+      "timestamp": "2026-11-29T20:05:30.103299+00:00",
+      "data": {
+        "observation": "write_preliminary",
+        "path": "/home/fish/work/codex-work-3/multi-agent-sys/results/S08/ported/sample-9/artifacts/app-output/preliminary.json",
+        "bytes": 1275,
+        "sha256": "a18498571961cac568b5ddebb6b3fdb7524601c3f75690be896054816871e817"
+      }
+    },
+    {
+      "id": "938a57076de041e39caab8e4313f6e3d",
+      "sequence": 64,
+      "kind": "state",
+      "actor": "audit-runner",
+      "timestamp": "2026-11-29T20:05:30.103698+00:00",
+      "data": {
+        "observation": "write_report",
+        "path": "/home/fish/work/codex-work-3/multi-agent-sys/results/S08/ported/sample-9/artifacts/app-output/report.md",
+        "bytes": 5192,
+        "sha256": "434ca42b8399178cd8eec05f65e0e06d947139a3eeb2cb024f79194af29dca4f"
+      }
+    },
+    {
+      "id": "3de82c2b64754ddbbd3b9c41cd200234",
+      "sequence": 65,
+      "kind": "state",
+      "actor": "audit-runner",
+      "timestamp": "2026-11-29T20:05:30.104137+00:00",
+      "data": {
+        "observation": "write_review",
+        "path": "/home/fish/work/codex-work-3/multi-agent-sys/results/S08/ported/sample-9/artifacts/app-output/review.json",
+        "bytes": 300,
+        "sha256": "4ff68e13fb4e765fdaaed68e9d89ec616c2cb1241bfa8e89ec107519bb6c744b"
+      }
+    },
+    {
+      "id": "f7a5fd1a03864d2b826afaca297a906d",
+      "sequence": 66,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T20:05:30.427790+00:00",
+      "data": {
+        "observation": "run_end",
+        "executionStatus": "completed",
+        "matchExpectedOutcome": true,
+        "errorType": null
+      }
+    }
+  ]
+}

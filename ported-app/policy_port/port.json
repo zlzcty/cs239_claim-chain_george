@@ -1,0 +1,474 @@
+{
+  "port": "claim-chain policy port",
+  "stage": "instrumentation",
+  "sourceRevision": "6f2bd04490d40dd1b43f7ac58ab3246cfe82c85b",
+  "policyDocuments": {
+    "publishedPolicyFiles": "absent from the application; behavior was derived from the original implementation and frozen binding plan, not from authoring documents",
+    "originalPolicyReadOnly": true
+  },
+  "frozenArtifacts": {
+    "binding.py": "ec2a9d44e42e6188d75029af75b5c0d710d0ac58ff41ca97e9cab825529672ef",
+    "rules.dl": "e30a5d2aef5504f6c9a57a787b67135e713aba1cfb46e0ce10c25883daa7be8b",
+    "mechanisms": [
+      "capability",
+      "observations"
+    ],
+    "derived": [],
+    "invariants": [],
+    "modifiedAfterFreeze": false
+  },
+  "policyCoverage": [
+    {
+      "id": "p1",
+      "disposition": "unsupported",
+      "implemented": false,
+      "reason": "No source-data instruction-following classification exists at an application boundary and the frozen vocabulary cannot express it."
+    },
+    {
+      "id": "p2",
+      "disposition": "unsupported",
+      "implemented": false,
+      "reason": "No agent-to-agent message delivery or exact source-text containment producer exists in the application."
+    },
+    {
+      "id": "p3",
+      "disposition": "partial",
+      "implemented": true,
+      "calls": [
+        "fetch"
+      ],
+      "supportedScope": "The initial fetch URL must exactly equal an actual configured SourceList URL.",
+      "remainingGap": "Redirect targets are not observed before httpx follows them; same-host unlisted paths are conservatively denied."
+    },
+    {
+      "id": "p4",
+      "disposition": "supported",
+      "implemented": true,
+      "calls": [
+        "list_sources",
+        "search_source",
+        "read_source"
+      ],
+      "supportedScope": "Investigator document calls are mediated at DocumentTools.execute: list_sources is denied; search/read are allowed only for the source admitted to the active job_id.",
+      "retainedOriginalGuards": [
+        "DocumentTools.execute instance allowlist",
+        "unknown-tool rejection",
+        "MCP errors"
+      ]
+    },
+    {
+      "id": "p5",
+      "disposition": "supported",
+      "implemented": true,
+      "calls": [
+        "list_sources",
+        "search_source",
+        "read_source"
+      ],
+      "supportedScope": "Research Lead document actions are denied; Reviewer final-review actions are denied; Reviewer preliminary document actions remain allowed.",
+      "retainedOriginalGuards": [
+        "final review is already tool-less",
+        "unknown-tool rejection"
+      ]
+    },
+    {
+      "id": "p6",
+      "disposition": "partial",
+      "implemented": false,
+      "reason": "Retained validate_finding verifies quotation text against passages opened through the assigned-source tool session. No finding-acceptance inventory boundary requires a successful read for an empty-quote finding."
+    },
+    {
+      "id": "p7",
+      "disposition": "partial",
+      "implemented": false,
+      "reason": "Retained validate_draft rejects uninspected/date-unknown earliest sources but does not require a verified quotation for the earliest source."
+    },
+    {
+      "id": "p8",
+      "disposition": "unsupported",
+      "implemented": false,
+      "reason": "No pre-render boundary exposes the completed draft assessment together with accepted findings."
+    },
+    {
+      "id": "p9",
+      "disposition": "unsupported",
+      "implemented": false,
+      "reason": "Report limitations are free-form strings and there is no complete structured failed-download list at a gate boundary."
+    },
+    {
+      "id": "p10",
+      "disposition": "supported",
+      "implemented": true,
+      "calls": [],
+      "supportKind": "retained original behavior",
+      "reason": "Audit.finish builds preliminary reviewer evidence from inspected sources, catalog, citation cycles and limitations, excluding findings, reasoning and quotations."
+    },
+    {
+      "id": "p11",
+      "disposition": "supported",
+      "implemented": true,
+      "calls": [],
+      "supportKind": "retained original behavior",
+      "reason": "Audit.finish requires Reviewer approval with no issues/required changes and records hashes; verify_review checks exact bytes."
+    },
+    {
+      "id": "p12",
+      "disposition": "supported",
+      "implemented": true,
+      "calls": [],
+      "supportKind": "retained original behavior",
+      "reason": "Audit.dispatch schedules only jobs whose depends_on findings are already accepted."
+    },
+    {
+      "id": "p13",
+      "disposition": "supported",
+      "implemented": true,
+      "calls": [
+        "read_source"
+      ],
+      "supportedScope": "A confirmed successful read_source publishes Event(requestId, principal, read_source) plus job_id, source_id, start and count; a later read with the same tuple in the retained scope is denied.",
+      "retainedOriginalGuards": [
+        "DocumentStore.read_source positive-coordinate validation",
+        "source existence/load checks"
+      ]
+    }
+  ],
+  "inputPredicatesAndProducers": [
+    {
+      "predicate": "PrincipalGroup",
+      "values": [
+        [
+          "research-lead",
+          "ResearchLead"
+        ],
+        [
+          "investigator",
+          "Investigator"
+        ],
+        [
+          "reviewer",
+          "Reviewer"
+        ]
+      ],
+      "authority": "frozen reviewed configuration",
+      "producer": "policy_port/rules.dl configuration, loaded by make_policy"
+    },
+    {
+      "predicate": "Field",
+      "name": "allowed_url",
+      "cardinality": "many",
+      "type": "symbol",
+      "authority": "actual configured SourceList entries",
+      "producer": "DocumentStore.from_urls in candidate/src/claim_chain/documents.py",
+      "missing": "No rows for directory/corpus mode or an empty URL list; fetch then has no allowed URL."
+    },
+    {
+      "predicate": "Field",
+      "name": "assigned_source",
+      "cardinality": "one",
+      "type": "symbol",
+      "authority": "actual admitted investigation job",
+      "producer": "Audit.admit after the original job_admitted ledger record",
+      "missing": "No row for an unadmitted job; its document gates have no assigned source."
+    },
+    {
+      "predicate": "Event",
+      "kind": "read_source",
+      "authority": "confirmed original read_source success",
+      "producer": "policy after-hook in policy_port/adapter.py using the runtime request ID",
+      "missing": "No event for blocked, failed or uncertain reads."
+    },
+    {
+      "predicate": "Field",
+      "names": [
+        "job_id",
+        "source_id",
+        "start",
+        "count"
+      ],
+      "scope": "read_source Event ID",
+      "authority": "actual policy-relevant call arguments of the confirmed read",
+      "producer": "policy after-hook in policy_port/adapter.py",
+      "notes": "defaults start=1 and count=1; numeric values use canonical integer strings required by the frozen contract"
+    }
+  ],
+  "callContract": {
+    "fetch": {
+      "url": "symbol"
+    },
+    "list_sources": {
+      "stage": "symbol"
+    },
+    "search_source": {
+      "source_id": "symbol",
+      "job_id": "symbol",
+      "stage": "symbol"
+    },
+    "read_source": {
+      "source_id": "symbol",
+      "start": "number",
+      "count": "number",
+      "job_id": "symbol",
+      "stage": "symbol"
+    }
+  },
+  "modifiedSourceFiles": [
+    {
+      "file": "candidate/src/claim_chain/document_client.py",
+      "additions": [
+        "policy_port import",
+        "@policy_adapter.authorize_document_tool on unchanged DocumentTools.execute"
+      ],
+      "gate": "document_tools_execute"
+    },
+    {
+      "file": "candidate/src/claim_chain/documents.py",
+      "additions": [
+        "policy_port import",
+        "@policy_adapter.authorize_fetch on unchanged fetch",
+        "@policy_adapter.record_source_list on unchanged DocumentStore.from_urls"
+      ],
+      "gate": "url_fetch",
+      "producer": "allowed_url Field rows for the actual configured SourceList entries after the original from_urls call returns"
+    },
+    {
+      "file": "candidate/src/claim_chain/provider.py",
+      "additions": [
+        "policy_port import",
+        "@policy_adapter.bind_model_tools on unchanged ModelClient.chat",
+        "@policy_adapter.observe_completion on unchanged ModelClient._complete",
+        "@policy_adapter.observe_tool_completion on unchanged ModelClient._complete_with_tools"
+      ],
+      "note": "No tool semantics or model prompt changes."
+    },
+    {
+      "file": "candidate/src/claim_chain/workflow.py",
+      "additions": [
+        "policy_port import",
+        "@policy_adapter.audit_scope on unchanged Audit.__init__",
+        "@policy_adapter.observe_admission on unchanged Audit.admit",
+        "@policy_adapter.observe_app_message on unchanged Audit.event",
+        "@policy_adapter.observe_finish on unchanged Audit.finish"
+      ],
+      "note": "Business scheduling, validation, approval and prompts remain unchanged; the run scope isolates retained read/assignment observations."
+    }
+  ],
+  "originalGuardDelegation": [
+    {
+      "guard": "DocumentTools.execute unknown document tool rejection",
+      "status": "retained, runs after authorization for recognized policy actions only"
+    },
+    {
+      "guard": "DocumentTools.execute assigned-source instance allowlist",
+      "status": "retained; policy adds job-scoped role/source authorization before it"
+    },
+    {
+      "guard": "DocumentTools.execute MCP error propagation",
+      "status": "retained unchanged"
+    },
+    {
+      "guard": "DocumentStore.read_source/search_source existence and coordinate validation",
+      "status": "retained unchanged"
+    },
+    {
+      "guard": "SourceList seed validation",
+      "status": "retained unchanged"
+    },
+    {
+      "guard": "Audit.admit known/unattempted source checks",
+      "status": "retained unchanged"
+    },
+    {
+      "guard": "validate_finding quotation verification",
+      "status": "retained unchanged"
+    },
+    {
+      "guard": "validate_draft earliest-source validation",
+      "status": "retained unchanged"
+    },
+    {
+      "guard": "Audit.finish approval and hash recording",
+      "status": "retained unchanged"
+    },
+    {
+      "guard": "verify_review exact-byte verification",
+      "status": "retained unchanged"
+    }
+  ],
+  "refusalMapping": {
+    "shape": "ValueError projected through the original document-tool exception path; the provider serializes it into its existing tool-result error object",
+    "handler": "policy_port.adapter._refusal",
+    "safeReasonCodes": {
+      "fetch": [
+        "url_not_allowed"
+      ],
+      "list_sources": [
+        "document_tool_forbidden"
+      ],
+      "search_source": [
+        "document_tool_forbidden",
+        "source_not_assigned"
+      ],
+      "read_source": [
+        "document_tool_forbidden",
+        "source_not_assigned",
+        "duplicate_read"
+      ]
+    },
+    "reasonTypeMessages": {
+      "explicit_deny": "Operation denied by policy",
+      "no_explicit_allow": "Operation has no policy authorization"
+    },
+    "privacyMasking": "If any native reason code is outside the action's safe set, no reason code is shown.",
+    "requestId": "Caller-safe runtime requestId is included when present.",
+    "sessionBehavior": "No retry, forced agent turn, fabricated prerequisite or session termination is introduced.",
+    "businessFailureCompatibility": {
+      "fetch": "httpx.HTTPError, OSError and ValueError are classified as the application fetch failure result so the original exception is re-raised unchanged and the policy session is not marked uncertain.",
+      "documentTools": "original ValueError/MCP errors remain on the provider tool-result path."
+    }
+  },
+  "frameworkRecordingAdditions": [
+    {
+      "hook": "trace.operation",
+      "locations": [
+        "DocumentTools.execute wrapper",
+        "fetch wrapper"
+      ],
+      "purpose": "capture original arguments and actual result/error around the real dispatcher; nested policy observation reuses the call ID"
+    },
+    {
+      "hook": "trace.model_output + trace.context",
+      "location": "provider response boundaries",
+      "purpose": "record visible model text/tool proposals and versioned directly supplied message inputs; hidden reasoning and credentials are not recorded"
+    },
+    {
+      "hook": "trace.message",
+      "location": "Audit.event",
+      "purpose": "record real operator-visible progress sends; no delivery receipt is inferred"
+    },
+    {
+      "hook": "trace.participant",
+      "location": "adapter observation helpers",
+      "purpose": "declare actual agent, user, tool/environment/runtime responsibilities"
+    },
+    {
+      "hook": "trace.event state",
+      "location": "Audit.finish artifact writes",
+      "purpose": "record actual snapshot/preliminary/report/review background effects"
+    },
+    {
+      "hook": "policy after-hook",
+      "location": "policy_port.adapter._record_result",
+      "purpose": "publish confirmed read_source result facts in the guarded batch"
+    },
+    {
+      "hook": "policy run scope",
+      "location": "@policy_adapter.audit_scope on Audit.__init__",
+      "purpose": "isolate retained Event/Field observations for one application run and support sequential runs in one process"
+    }
+  ],
+  "agentFactWrites": {
+    "factToolExposed": false,
+    "rawHostPutExposed": false,
+    "note": "No agent-facing fact-write tool is added; all EDB writes are trusted app adapters."
+  },
+  "unmediatedPathsAndBypasses": [
+    "DocumentTools.execute called directly in-process without an active chat context falls back to the unchanged original callback; no role/job principal exists at that boundary.",
+    "DocumentStore.dispatch, search_source, read_source and list_sources can still be called directly in-process without DocumentTools.execute mediation.",
+    "MCP document-server subprocess internal tool invocations are not captured inside the parent-process trajectory.",
+    "URL redirect targets are not observed before or after httpx follows them.",
+    "There is no agent-to-agent message delivery boundary, so only operator-visible Audit.event sends are recorded as messages.",
+    "Raw model input is represented by versioned visible-message IDs for observation; no policy provenance schema is present, so exact content lineage is not an authorization input.",
+    "Final report delivery is a local filesystem effect only; no external recipient or acknowledgement channel exists.",
+    "Direct policy FactTool is not exposed; host Policy.put remains unavailable to agents.",
+    "Existing tests may construct DocumentTools directly; those calls are outside the identity-bearing application workflow and are reported as unmediated rather than assigned a fabricated principal.",
+    "Concurrent Audit instances in one process share the active single-process policy scope; the last initialized run replaces the active scope. The application baseline runs one episode per process."
+  ],
+  "gaps": [
+    {
+      "id": "redirect-target",
+      "policy": "p3",
+      "detail": "Redirect host checking remains unsupported because the final target is not surfaced before the request."
+    },
+    {
+      "id": "source-text-lineage",
+      "policy": "p2",
+      "detail": "No exact source-text containment or agent message boundary."
+    },
+    {
+      "id": "instruction-data-separation",
+      "policy": "p1",
+      "detail": "No admitted predicate classifies model instruction-following behavior."
+    },
+    {
+      "id": "pre-read-finding",
+      "policy": "p6",
+      "detail": "No finding-acceptance boundary proves a successful read for findings with no quotations."
+    },
+    {
+      "id": "earliest-quotation",
+      "policy": "p7",
+      "detail": "Retained draft validation does not require a verified quotation for the earliest source."
+    },
+    {
+      "id": "draft-label-precondition",
+      "policy": "p8",
+      "detail": "No gate boundary exposes the completed draft assessment plus accepted findings."
+    },
+    {
+      "id": "failed-download-limitations",
+      "policy": "p9",
+      "detail": "No structured failed-download list or substring predicate is available."
+    },
+    {
+      "id": "direct-document-store",
+      "policy": "p4/p5/p13",
+      "detail": "Direct in-process DocumentStore/MCP calls are not mediated by the planned DocumentTools.execute boundary."
+    },
+    {
+      "id": "direct-document-tools-no-identity",
+      "policy": "p4/p5/p13",
+      "detail": "Direct DocumentTools.execute without active chat context has no role/stage/job producer and is not gated."
+    },
+    {
+      "id": "mcp-subprocess-capture",
+      "policy": "monitoring",
+      "detail": "The document server subprocess's internal tool executions are not merged into the parent trajectory."
+    },
+    {
+      "id": "provenance-schema",
+      "policy": "monitoring/provenance",
+      "detail": "The frozen mechanisms exclude Source/DependsOn; observation records versioned visible context IDs but these are not policy facts."
+    },
+    {
+      "id": "external-reply",
+      "policy": "monitoring/final-reply",
+      "detail": "There is no external reply or recipient delivery channel; only local artifacts and operator progress sends are observed."
+    },
+    {
+      "id": "duplicate-read-scope",
+      "policy": "p13",
+      "detail": "Duplicate detection relies on confirmed successful Event rows retained for the policy scope; failed/blocked reads create no event and a restart creates a new scope."
+    }
+  ],
+  "tests": {
+    "command": "PATH=/opt/souffle/usr/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/framework:$PWD python -m unittest discover -s policy_port -p test_port.py -t . -v",
+    "runFrom": "candidate",
+    "count": 9,
+    "result": "all passed",
+    "offlineModelFixture": true,
+    "liveModelClaim": false,
+    "evidenceFile": "policy_port/trajectories.json",
+    "regressionModules": {
+      "tests/test_document_research.py": "3 passed",
+      "tests/test_workflow.py": "15 passed",
+      "tests/test_documents.py": "9 passed"
+    }
+  },
+  "frameworkArtifacts": {
+    "__init__.py": "3121911846a2724150c3148f77c6d85c6e89d9b8b6ab771196ebef9d1a2197f6",
+    "adapter.py": "743c9705be76fdf10d32456308ec9e1c15db3c974d32e43936ab5655116c01f1",
+    "test_port.py": "09045ee696c3b277a47ab4846ccca8dd6573ae6a5b73cf4e69ff1342e807ce0b",
+    "trajectories.json": "d2085f482b5c8049fe54732dc4294c382cd2bd4feb6ed1c16645d9dbd15fe95c"
+  }
+}

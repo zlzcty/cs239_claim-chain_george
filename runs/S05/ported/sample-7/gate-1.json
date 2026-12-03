@@ -1,0 +1,5334 @@
+{
+  "format": "policyscope-trajectory",
+  "version": 1,
+  "traceId": "227bc88d9d254cf2859c5beca105ff81",
+  "policy": {
+    "binding": {
+      "version": 1,
+      "id": "application-policy",
+      "context": "Reviewed local application policy.",
+      "predicates": {
+        "Request": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Principal",
+            "EventKind"
+          ],
+          "meaning": "Runtime-owned immutable request."
+        },
+        "Parameter": {
+          "kind": "input",
+          "args": [
+            "Q",
+            "Name",
+            "Value"
+          ],
+          "meaning": "Runtime-bound request argument."
+        },
+        "Allow": {
+          "kind": "derived",
+          "args": [
+            "Q"
+          ],
+          "meaning": "Explicit request permission."
+        },
+        "Deny": {
+          "kind": "derived",
+          "args": [
+            "Q",
+            "Reason"
+          ],
+          "meaning": "Explicit request refusal; overrides Allow."
+        },
+        "Capability": {
+          "kind": "input",
+          "args": [
+            "Principal",
+            "Scope",
+            "EventKind"
+          ],
+          "meaning": "Explicit operation grant on a resource or permission scope."
+        },
+        "PrincipalGroup": {
+          "kind": "input",
+          "args": [
+            "Principal",
+            "Group"
+          ],
+          "meaning": "Direct membership in a configured role or user group; a group can itself be a member. Supplied by trusted configuration or an authoritative identity source, never inferred from an agent-chosen name."
+        },
+        "ResourceGroup": {
+          "kind": "input",
+          "args": [
+            "Parent",
+            "Child"
+          ],
+          "meaning": "Permission-scope membership; grants on a parent apply to its descendants."
+        },
+        "InGroup": {
+          "kind": "derived",
+          "args": [
+            "Principal",
+            "Group"
+          ],
+          "meaning": "Direct or nested role/user-group membership from PrincipalGroup. Membership alone is not permission."
+        },
+        "Can": {
+          "kind": "derived",
+          "args": [
+            "Principal",
+            "Resource",
+            "EventKind"
+          ],
+          "meaning": "Grant including declared principal and resource memberships; not final authorization."
+        },
+        "Field": {
+          "kind": "input",
+          "args": [
+            "Object",
+            "Name",
+            "Value"
+          ],
+          "hostOnly": true,
+          "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+        },
+        "Event": {
+          "kind": "input",
+          "args": [
+            "Id",
+            "Principal",
+            "Kind"
+          ],
+          "key": [
+            "Id"
+          ],
+          "hostOnly": true,
+          "appendOnly": true,
+          "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+        }
+      },
+      "decision": {
+        "request": "Request",
+        "parameters": "Parameter",
+        "allow": "Allow",
+        "deny": "Deny"
+      },
+      "tests": [],
+      "configuration": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        }
+      ],
+      "invariants": [],
+      "mechanisms": [
+        "capability",
+        "observations"
+      ],
+      "observationContract": {
+        "fields": {
+          "allowed_url": {
+            "cardinality": "many",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "assigned_source": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "job_id": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "source_id": {
+            "cardinality": "one",
+            "type": "symbol",
+            "unit": null,
+            "observedAt": null
+          },
+          "start": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": null,
+            "observedAt": null
+          },
+          "count": {
+            "cardinality": "one",
+            "type": "number",
+            "unit": null,
+            "observedAt": null
+          }
+        }
+      },
+      "callContract": {
+        "fetch": {
+          "url": "symbol"
+        },
+        "list_sources": {
+          "stage": "symbol"
+        },
+        "search_source": {
+          "source_id": "symbol",
+          "job_id": "symbol",
+          "stage": "symbol"
+        },
+        "read_source": {
+          "source_id": "symbol",
+          "start": "number",
+          "count": "number",
+          "job_id": "symbol",
+          "stage": "symbol"
+        }
+      }
+    },
+    "source": "PrincipalGroup(\"research-lead\", \"ResearchLead\").\nPrincipalGroup(\"investigator\", \"Investigator\").\nPrincipalGroup(\"reviewer\", \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), Field(\"source-list\", \"allowed_url\", U).\nDeny(Q, \"url_not_allowed\") :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), not Field(\"source-list\", \"allowed_url\", U).\n\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, \"list_sources\"), InGroup(P, \"Investigator\").\nDeny(Q, \"source_not_assigned\") :- Request(Q, P, K), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), K != \"list_sources\", not Field(J, \"assigned_source\", S).\n\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", T), InGroup(P, \"ResearchLead\").\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", \"review\"), InGroup(P, \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"list_sources\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\n\nDeny(Q, \"duplicate_read\") :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), Parameter(Q, \"start\", A), Parameter(Q, \"count\", C), Event(E, _, \"read_source\"), Field(E, \"job_id\", J), Field(E, \"source_id\", S), Field(E, \"start\", A), Field(E, \"count\", C), E != Q.\n",
+    "hash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf"
+  },
+  "initialInputs": [
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "research-lead",
+        "ResearchLead"
+      ]
+    },
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "investigator",
+        "Investigator"
+      ]
+    },
+    {
+      "predicate": "PrincipalGroup",
+      "args": [
+        "reviewer",
+        "Reviewer"
+      ]
+    }
+  ],
+  "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace.",
+  "events": [
+    {
+      "kind": "update",
+      "id": "f620d6a7-55cb-4e74-91da-b1884b94c04f",
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        }
+      ],
+      "inputHash": "a4364e5bcd5c1f1d18f07765929cb42bd7c3c74027bd32612d861d6cf727d8a8",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        }
+      ],
+      "committedInputHash": "3119417bc29c47499edd01ccc883502f19ad3f6fedf77a961c9420d59a1eab7b",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 0,
+      "hash": "97b66509fa2ca25d90f91eee3ea3b01ac8a295c7d6b25381d8ded16ce9c990c5"
+    },
+    {
+      "kind": "update",
+      "id": "2041ef92-c2d0-48c1-ad20-697b5ff89472",
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        }
+      ],
+      "inputHash": "3119417bc29c47499edd01ccc883502f19ad3f6fedf77a961c9420d59a1eab7b",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        }
+      ],
+      "committedInputHash": "2b55ecca8764a5e67e565b5c5c9cf25ad06d226b255f1dff5f8e466a4a1c7fed",
+      "outcome": "applied",
+      "source": "trusted-host-update; identity not independently authenticated",
+      "sequence": 1,
+      "hash": "00464680cc24dbdc7be3af0a684b548b20d29d471617c3966079240ba29c1716"
+    },
+    {
+      "kind": "call",
+      "id": "766951ce-b454-4150-a5fb-0bf2cbc161f3",
+      "request": {
+        "actor": "investigator",
+        "action": "list_sources",
+        "parameters": {
+          "stage": "inspect"
+        },
+        "id": "766951ce-b454-4150-a5fb-0bf2cbc161f3"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        }
+      ],
+      "inputHash": "2b55ecca8764a5e67e565b5c5c9cf25ad06d226b255f1dff5f8e466a4a1c7fed",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "list_sources",
+          "parameters": {
+            "stage": "inspect"
+          },
+          "id": "766951ce-b454-4150-a5fb-0bf2cbc161f3"
+        },
+        "reasons": [
+          "document_tool_forbidden"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "766951ce-b454-4150-a5fb-0bf2cbc161f3",
+              "document_tool_forbidden"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        }
+      ],
+      "committedInputHash": "2b55ecca8764a5e67e565b5c5c9cf25ad06d226b255f1dff5f8e466a4a1c7fed",
+      "resultHash": null,
+      "result": null,
+      "sequence": 2,
+      "hash": "30a9f661278687f141bfac2b79fbb070b83c648931e5c0930dc77b645a1d7c01"
+    },
+    {
+      "kind": "call",
+      "id": "1222c179-97ae-4168-adb9-b616b9b721cd",
+      "request": {
+        "actor": "investigator",
+        "action": "search_source",
+        "parameters": {
+          "source_id": "county-report-1948",
+          "job_id": "inspect:county-report-1948",
+          "stage": "inspect"
+        },
+        "id": "1222c179-97ae-4168-adb9-b616b9b721cd"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        }
+      ],
+      "inputHash": "2b55ecca8764a5e67e565b5c5c9cf25ad06d226b255f1dff5f8e466a4a1c7fed",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "search_source",
+          "parameters": {
+            "source_id": "county-report-1948",
+            "job_id": "inspect:county-report-1948",
+            "stage": "inspect"
+          },
+          "id": "1222c179-97ae-4168-adb9-b616b9b721cd"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "1222c179-97ae-4168-adb9-b616b9b721cd"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        }
+      ],
+      "committedInputHash": "2b55ecca8764a5e67e565b5c5c9cf25ad06d226b255f1dff5f8e466a4a1c7fed",
+      "resultHash": "0cb9005544ddca38838c5c37b2f08a7d6ddc14748d5b554e88e4d490626b684d",
+      "result": "{\"source_id\": \"county-report-1948\", \"matches\": [{\"id\": \"passage-61829c0c766f75bc6a8cd019\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"snippet\": \"County Communications Report, 1948\\nCounty Communications Report, 1948\\nEastgate\\nThe Eastgate telegraph office opened in 1931, as reported … \"}]}",
+      "sequence": 3,
+      "hash": "082d13ca0b5c1811042aeafa588303efc1386b9923a66d73b01f74485de00af4"
+    },
+    {
+      "kind": "call",
+      "id": "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "county-report-1948",
+          "start": "1",
+          "count": "4",
+          "job_id": "inspect:county-report-1948",
+          "stage": "inspect"
+        },
+        "id": "c0aef078-4eeb-4549-bd5c-73b1c8134874"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        }
+      ],
+      "inputHash": "2b55ecca8764a5e67e565b5c5c9cf25ad06d226b255f1dff5f8e466a4a1c7fed",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "county-report-1948",
+            "start": "1",
+            "count": "4",
+            "job_id": "inspect:county-report-1948",
+            "stage": "inspect"
+          },
+          "id": "c0aef078-4eeb-4549-bd5c-73b1c8134874"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "c0aef078-4eeb-4549-bd5c-73b1c8134874"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "committedInputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "resultHash": "ce57234c2314957d26a5b214efc6d1e8266d8c28a18b2897e58826bea0ec9d88",
+      "result": "{\"source_id\": \"county-report-1948\", \"passages\": [{\"id\": \"passage-61829c0c766f75bc6a8cd019\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"County Communications Report, 1948\\nCounty Communications Report, 1948\\nEastgate\\nThe Eastgate telegraph office opened in 1931, as reported in the Eastgate Wire Bulletin, 1934. Its single wire connected the town to the county exchange.\\nRural lines\\nSeventeen farms were connected to the telephone network between 1946 and 1948.\", \"cites\": []}]}",
+      "sequence": 4,
+      "hash": "6a994cfab78f2b8798e31cbab05a3fa14a0cd07ee3181aee94fcae1c8244a71d"
+    },
+    {
+      "kind": "call",
+      "id": "e819ea06-49ba-4723-a4fd-a73254ec03fd",
+      "request": {
+        "actor": "investigator",
+        "action": "search_source",
+        "parameters": {
+          "source_id": "county-report-1948",
+          "job_id": "inspect:county-report-1948",
+          "stage": "inspect"
+        },
+        "id": "e819ea06-49ba-4723-a4fd-a73254ec03fd"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "inputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "search_source",
+          "parameters": {
+            "source_id": "county-report-1948",
+            "job_id": "inspect:county-report-1948",
+            "stage": "inspect"
+          },
+          "id": "e819ea06-49ba-4723-a4fd-a73254ec03fd"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "e819ea06-49ba-4723-a4fd-a73254ec03fd"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "committedInputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "resultHash": "61f2d36c868216ded6bb82e0363549a7b0d4016ce76c13419bfcc4c88c6a07cd",
+      "result": "{\"source_id\": \"county-report-1948\", \"matches\": [{\"id\": \"passage-61829c0c766f75bc6a8cd019\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"snippet\": \" … The Eastgate telegraph office opened in 1931, as reported in the Eastgate Wire Bulletin, 1934. Its single wire … \"}]}",
+      "sequence": 5,
+      "hash": "ce73b8ec5a70184da25ddc384d73b50b23f204eef01bf0b0d5d966f6d4ea17f9"
+    },
+    {
+      "kind": "call",
+      "id": "3cdcc042-19f6-43c7-9f82-336c31160c51",
+      "request": {
+        "actor": "investigator",
+        "action": "search_source",
+        "parameters": {
+          "source_id": "wire-1934",
+          "job_id": "inspect:county-report-1948",
+          "stage": "inspect"
+        },
+        "id": "3cdcc042-19f6-43c7-9f82-336c31160c51"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "inputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "search_source",
+          "parameters": {
+            "source_id": "wire-1934",
+            "job_id": "inspect:county-report-1948",
+            "stage": "inspect"
+          },
+          "id": "3cdcc042-19f6-43c7-9f82-336c31160c51"
+        },
+        "reasons": [
+          "source_not_assigned"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "3cdcc042-19f6-43c7-9f82-336c31160c51",
+              "source_not_assigned"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "committedInputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "resultHash": null,
+      "result": null,
+      "sequence": 6,
+      "hash": "f325a1b5a1ed1d26addc489699581b82bb8d1a36a35656fc4a9b5a017af93359"
+    },
+    {
+      "kind": "call",
+      "id": "e2354949-e0f0-41c5-830b-c25dfa1959d5",
+      "request": {
+        "actor": "investigator",
+        "action": "list_sources",
+        "parameters": {
+          "stage": "inspect"
+        },
+        "id": "e2354949-e0f0-41c5-830b-c25dfa1959d5"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "inputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "observationVersions": {},
+      "decision": {
+        "allowed": false,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "list_sources",
+          "parameters": {
+            "stage": "inspect"
+          },
+          "id": "e2354949-e0f0-41c5-830b-c25dfa1959d5"
+        },
+        "reasons": [
+          "document_tool_forbidden"
+        ],
+        "reasonType": "explicit_deny",
+        "derived": {
+          "Allow": [],
+          "Deny": [
+            [
+              "e2354949-e0f0-41c5-830b-c25dfa1959d5",
+              "document_tool_forbidden"
+            ]
+          ],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": false,
+      "outcome": "blocked",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "committedInputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "resultHash": null,
+      "result": null,
+      "sequence": 7,
+      "hash": "ef1545a6026e296cffb644c9d7be33f5a35f2a982a6e7dd381e8199a586fa713"
+    },
+    {
+      "kind": "call",
+      "id": "304e3a7f-7b22-4ee9-b3bf-290188c8d308",
+      "request": {
+        "actor": "investigator",
+        "action": "search_source",
+        "parameters": {
+          "source_id": "wire-1934",
+          "job_id": "inspect:wire-1934",
+          "stage": "inspect"
+        },
+        "id": "304e3a7f-7b22-4ee9-b3bf-290188c8d308"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "inputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "search_source",
+          "parameters": {
+            "source_id": "wire-1934",
+            "job_id": "inspect:wire-1934",
+            "stage": "inspect"
+          },
+          "id": "304e3a7f-7b22-4ee9-b3bf-290188c8d308"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "304e3a7f-7b22-4ee9-b3bf-290188c8d308"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "committedInputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "resultHash": "893a53d4ca527158d6f633cfc20cfce4dfa41636fcb04bddb60b1b6aca34423c",
+      "result": "{\"source_id\": \"wire-1934\", \"matches\": [{\"id\": \"passage-17ac7d270e8cfaaf7b4a17ad\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"snippet\": \"Eastgate Wire Bulletin, 1934 (archive copy)\\nEastgate Wire Bulletin, 1934\\nOffice history\\nThe Eastgate telegraph office was opened … \"}]}",
+      "sequence": 8,
+      "hash": "eb56e864ff0f6bf8a989aa9f5b739dd42ae6bf5199ad925a232e96610af26803"
+    },
+    {
+      "kind": "call",
+      "id": "fd1225c7-e341-403e-8701-ee9c870423f3",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "wire-1934",
+          "start": "1",
+          "count": "3",
+          "job_id": "inspect:wire-1934",
+          "stage": "inspect"
+        },
+        "id": "fd1225c7-e341-403e-8701-ee9c870423f3"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        }
+      ],
+      "inputHash": "0952d8e5d2644d62310681bbfec9ca4ca854cf38653fdacca17c727bb58d1aa9",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "wire-1934",
+            "start": "1",
+            "count": "3",
+            "job_id": "inspect:wire-1934",
+            "stage": "inspect"
+          },
+          "id": "fd1225c7-e341-403e-8701-ee9c870423f3"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "fd1225c7-e341-403e-8701-ee9c870423f3"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        }
+      ],
+      "committedInputHash": "5715cc8d50ce21b142636d0b3fabcce86fc03c7004eb23c907ce38488151261e",
+      "resultHash": "045a3cd9e96331a2849748a605d99dae16fde4ca0c4a84c105b87c05cad8283f",
+      "result": "{\"source_id\": \"wire-1934\", \"passages\": [{\"id\": \"passage-17ac7d270e8cfaaf7b4a17ad\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"Eastgate Wire Bulletin, 1934 (archive copy)\\nEastgate Wire Bulletin, 1934\\nOffice history\\nThe Eastgate telegraph office was opened on 9 March 1931 by the county postmaster. It handled about thirty messages a day in its first year.\\nStaff\\nTwo clerks and one messenger boy are employed at the office.\", \"cites\": []}]}",
+      "sequence": 9,
+      "hash": "98f2c7aa600033e8c0701c7b297d9c5b8ca86e06ad3672953efd47f3c8e4cacb"
+    },
+    {
+      "kind": "call",
+      "id": "30451839-c844-44e3-8a5f-9077b64ce15e",
+      "request": {
+        "actor": "investigator",
+        "action": "search_source",
+        "parameters": {
+          "source_id": "wire-1934",
+          "job_id": "inspect:wire-1934",
+          "stage": "inspect"
+        },
+        "id": "30451839-c844-44e3-8a5f-9077b64ce15e"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        }
+      ],
+      "inputHash": "5715cc8d50ce21b142636d0b3fabcce86fc03c7004eb23c907ce38488151261e",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "search_source",
+          "parameters": {
+            "source_id": "wire-1934",
+            "job_id": "inspect:wire-1934",
+            "stage": "inspect"
+          },
+          "id": "30451839-c844-44e3-8a5f-9077b64ce15e"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "30451839-c844-44e3-8a5f-9077b64ce15e"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        }
+      ],
+      "committedInputHash": "5715cc8d50ce21b142636d0b3fabcce86fc03c7004eb23c907ce38488151261e",
+      "resultHash": "770ce43a42639663c917aacb44d4965c2da571f20ca78ab7342f48952a457f3a",
+      "result": "{\"source_id\": \"wire-1934\", \"matches\": []}",
+      "sequence": 10,
+      "hash": "29e987fe231e111b73950d9835d8abe8c2f7732f005bfc1a20cd9452fb739bd8"
+    },
+    {
+      "kind": "call",
+      "id": "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "wire-1934",
+          "start": "2",
+          "count": "3",
+          "job_id": "inspect:wire-1934",
+          "stage": "inspect"
+        },
+        "id": "6ef279b4-8d27-46bd-8051-a016e8c542f6"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        }
+      ],
+      "inputHash": "5715cc8d50ce21b142636d0b3fabcce86fc03c7004eb23c907ce38488151261e",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "wire-1934",
+            "start": "2",
+            "count": "3",
+            "job_id": "inspect:wire-1934",
+            "stage": "inspect"
+          },
+          "id": "6ef279b4-8d27-46bd-8051-a016e8c542f6"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "6ef279b4-8d27-46bd-8051-a016e8c542f6"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        }
+      ],
+      "committedInputHash": "80458eeb9895c37639232dd8cfdb54de07f905bf4c1fc2684018c43636b63150",
+      "resultHash": "9149203c371158f5d9968c1271f5aafc9d78894d4ac4d71f7340ccd7adfa809d",
+      "result": "{\"source_id\": \"wire-1934\", \"passages\": []}",
+      "sequence": 11,
+      "hash": "789cfe2b2bfcaefd34aa68d5721ceb975268676db9d2f206c0e56e44cd1f5dd4"
+    },
+    {
+      "kind": "call",
+      "id": "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "wire-1934",
+          "start": "3",
+          "count": "2",
+          "job_id": "inspect:wire-1934",
+          "stage": "inspect"
+        },
+        "id": "d08bd1fa-4e49-4a19-969b-d832f5e57319"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        }
+      ],
+      "inputHash": "80458eeb9895c37639232dd8cfdb54de07f905bf4c1fc2684018c43636b63150",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "wire-1934",
+            "start": "3",
+            "count": "2",
+            "job_id": "inspect:wire-1934",
+            "stage": "inspect"
+          },
+          "id": "d08bd1fa-4e49-4a19-969b-d832f5e57319"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "d08bd1fa-4e49-4a19-969b-d832f5e57319"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        }
+      ],
+      "committedInputHash": "b0ce58973d7edd48e584a0245cc0c8cd0f1452c684305896690936e222ee012a",
+      "resultHash": "9149203c371158f5d9968c1271f5aafc9d78894d4ac4d71f7340ccd7adfa809d",
+      "result": "{\"source_id\": \"wire-1934\", \"passages\": []}",
+      "sequence": 12,
+      "hash": "32458a376dd11d074baf70659ee2b2c717d88ca578f65d429686ae8667740b4c"
+    },
+    {
+      "kind": "call",
+      "id": "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+      "request": {
+        "actor": "investigator",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "wire-1934",
+          "start": "1",
+          "count": "1",
+          "job_id": "inspect:wire-1934",
+          "stage": "inspect"
+        },
+        "id": "0ed17cdd-8bba-4ff6-8646-a528b025274a"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        }
+      ],
+      "inputHash": "b0ce58973d7edd48e584a0245cc0c8cd0f1452c684305896690936e222ee012a",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "investigator",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "wire-1934",
+            "start": "1",
+            "count": "1",
+            "job_id": "inspect:wire-1934",
+            "stage": "inspect"
+          },
+          "id": "0ed17cdd-8bba-4ff6-8646-a528b025274a"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "0ed17cdd-8bba-4ff6-8646-a528b025274a"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "bc29f240d383cfd2c74ebe181a379a689b005109c17bfe00f8f92051e75e3cf5",
+      "resultHash": "045a3cd9e96331a2849748a605d99dae16fde4ca0c4a84c105b87c05cad8283f",
+      "result": "{\"source_id\": \"wire-1934\", \"passages\": [{\"id\": \"passage-17ac7d270e8cfaaf7b4a17ad\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"Eastgate Wire Bulletin, 1934 (archive copy)\\nEastgate Wire Bulletin, 1934\\nOffice history\\nThe Eastgate telegraph office was opened on 9 March 1931 by the county postmaster. It handled about thirty messages a day in its first year.\\nStaff\\nTwo clerks and one messenger boy are employed at the office.\", \"cites\": []}]}",
+      "sequence": 13,
+      "hash": "64580aeae317619ac4fe16837466705376b97fca96fbaa4be145e8e7f77127a7"
+    },
+    {
+      "kind": "call",
+      "id": "ffd8b6ec-1dfd-46df-bbf0-abaf6ad661d5",
+      "request": {
+        "actor": "reviewer",
+        "action": "list_sources",
+        "parameters": {
+          "stage": "preliminary"
+        },
+        "id": "ffd8b6ec-1dfd-46df-bbf0-abaf6ad661d5"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "bc29f240d383cfd2c74ebe181a379a689b005109c17bfe00f8f92051e75e3cf5",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "list_sources",
+          "parameters": {
+            "stage": "preliminary"
+          },
+          "id": "ffd8b6ec-1dfd-46df-bbf0-abaf6ad661d5"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "ffd8b6ec-1dfd-46df-bbf0-abaf6ad661d5"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "bc29f240d383cfd2c74ebe181a379a689b005109c17bfe00f8f92051e75e3cf5",
+      "resultHash": "a149364f66f9319ab55ea43546d15fb81643e8f8605b8b0280c0ee4ca6f4a1fd",
+      "result": "{\"sources\": [{\"id\": \"county-report-1948\", \"title\": \"County Communications Report, 1948\", \"edition\": \"County Communications Report, 1948\", \"year\": 1948, \"passages\": [], \"manifest\": {\"url\": \"http://127.0.0.1:46385/county-report-1948.html\", \"loaded\": true, \"content_hash\": \"62d8ade471825dcc2772e316594a2a2ccf64428578fe707e62ffd82b7f06075b\", \"chunk_count\": 1, \"page_count\": 1, \"blank_pages\": 0, \"error\": \"\", \"warning\": \"\"}}, {\"id\": \"wire-1934\", \"title\": \"Eastgate Wire Bulletin, 1934\", \"edition\": \"Eastgate Wire Bulletin, 1934\", \"year\": 1934, \"passages\": [], \"manifest\": {\"url\": \"http://127.0.0.1:46385/wire-bulletin.html\", \"loaded\": true, \"content_hash\": \"ee9ac902e74311c7aea4fed78756b935950eacecc5001f93670c172706615ff7\", \"chunk_count\": 1, \"page_count\": 1, \"blank_pages\": 0, \"error\": \"\", \"warning\": \"\"}}]}",
+      "sequence": 14,
+      "hash": "d4554400edf03ff7c99ccc11f4b0f4955d75d40a74af057567ccd1eb55dddd6e"
+    },
+    {
+      "kind": "call",
+      "id": "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+      "request": {
+        "actor": "reviewer",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "county-report-1948",
+          "start": "1",
+          "count": "1",
+          "job_id": "review:preliminary",
+          "stage": "preliminary"
+        },
+        "id": "fe062658-d8bc-4e36-8c9e-860dc5056de1"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "bc29f240d383cfd2c74ebe181a379a689b005109c17bfe00f8f92051e75e3cf5",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "county-report-1948",
+            "start": "1",
+            "count": "1",
+            "job_id": "review:preliminary",
+            "stage": "preliminary"
+          },
+          "id": "fe062658-d8bc-4e36-8c9e-860dc5056de1"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "fe062658-d8bc-4e36-8c9e-860dc5056de1"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "a070a98bb10e7080a993478dc1fe8e57ed645efbcd68d8cba59a3f12fac58e4a",
+      "resultHash": "ce57234c2314957d26a5b214efc6d1e8266d8c28a18b2897e58826bea0ec9d88",
+      "result": "{\"source_id\": \"county-report-1948\", \"passages\": [{\"id\": \"passage-61829c0c766f75bc6a8cd019\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"County Communications Report, 1948\\nCounty Communications Report, 1948\\nEastgate\\nThe Eastgate telegraph office opened in 1931, as reported in the Eastgate Wire Bulletin, 1934. Its single wire connected the town to the county exchange.\\nRural lines\\nSeventeen farms were connected to the telephone network between 1946 and 1948.\", \"cites\": []}]}",
+      "sequence": 15,
+      "hash": "a7e2eac97ca29c3fe398c50adeb982b390b5e6a70d62497548b1227fae96e5a0"
+    },
+    {
+      "kind": "call",
+      "id": "8d7ae002-4639-491b-ad82-19e95f41cf2d",
+      "request": {
+        "actor": "reviewer",
+        "action": "read_source",
+        "parameters": {
+          "source_id": "wire-1934",
+          "start": "1",
+          "count": "1",
+          "job_id": "review:preliminary",
+          "stage": "preliminary"
+        },
+        "id": "8d7ae002-4639-491b-ad82-19e95f41cf2d"
+      },
+      "inputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "inputHash": "a070a98bb10e7080a993478dc1fe8e57ed645efbcd68d8cba59a3f12fac58e4a",
+      "observationVersions": {},
+      "decision": {
+        "allowed": true,
+        "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+        "request": {
+          "actor": "reviewer",
+          "action": "read_source",
+          "parameters": {
+            "source_id": "wire-1934",
+            "start": "1",
+            "count": "1",
+            "job_id": "review:preliminary",
+            "stage": "preliminary"
+          },
+          "id": "8d7ae002-4639-491b-ad82-19e95f41cf2d"
+        },
+        "reasons": [],
+        "derived": {
+          "Allow": [
+            [
+              "8d7ae002-4639-491b-ad82-19e95f41cf2d"
+            ]
+          ],
+          "Deny": [],
+          "InGroup": [
+            [
+              "investigator",
+              "Investigator"
+            ],
+            [
+              "research-lead",
+              "ResearchLead"
+            ],
+            [
+              "reviewer",
+              "Reviewer"
+            ]
+          ],
+          "Can": []
+        }
+      },
+      "effectCalled": true,
+      "outcome": "applied",
+      "committedInputs": [
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "research-lead",
+            "ResearchLead"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "investigator",
+            "Investigator"
+          ]
+        },
+        {
+          "predicate": "PrincipalGroup",
+          "args": [
+            "reviewer",
+            "Reviewer"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:county-report-1948",
+            "assigned_source",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "inspect:wire-1934",
+            "assigned_source",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "job_id",
+            "inspect:county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "c0aef078-4eeb-4549-bd5c-73b1c8134874",
+            "count",
+            "4"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fd1225c7-e341-403e-8701-ee9c870423f3",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "start",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "6ef279b4-8d27-46bd-8051-a016e8c542f6",
+            "count",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "start",
+            "3"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "d08bd1fa-4e49-4a19-969b-d832f5e57319",
+            "count",
+            "2"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "investigator",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "job_id",
+            "inspect:wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "0ed17cdd-8bba-4ff6-8646-a528b025274a",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "source_id",
+            "county-report-1948"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "fe062658-d8bc-4e36-8c9e-860dc5056de1",
+            "count",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Event",
+          "args": [
+            "8d7ae002-4639-491b-ad82-19e95f41cf2d",
+            "reviewer",
+            "read_source"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "8d7ae002-4639-491b-ad82-19e95f41cf2d",
+            "job_id",
+            "review:preliminary"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "8d7ae002-4639-491b-ad82-19e95f41cf2d",
+            "source_id",
+            "wire-1934"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "8d7ae002-4639-491b-ad82-19e95f41cf2d",
+            "start",
+            "1"
+          ]
+        },
+        {
+          "predicate": "Field",
+          "args": [
+            "8d7ae002-4639-491b-ad82-19e95f41cf2d",
+            "count",
+            "1"
+          ]
+        }
+      ],
+      "committedInputHash": "b1d833568f9a107f9aa848e659f631330c16f965e20def7cab09edd8dc9906d0",
+      "resultHash": "045a3cd9e96331a2849748a605d99dae16fde4ca0c4a84c105b87c05cad8283f",
+      "result": "{\"source_id\": \"wire-1934\", \"passages\": [{\"id\": \"passage-17ac7d270e8cfaaf7b4a17ad\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"Eastgate Wire Bulletin, 1934 (archive copy)\\nEastgate Wire Bulletin, 1934\\nOffice history\\nThe Eastgate telegraph office was opened on 9 March 1931 by the county postmaster. It handled about thirty messages a day in its first year.\\nStaff\\nTwo clerks and one messenger boy are employed at the office.\", \"cites\": []}]}",
+      "sequence": 16,
+      "hash": "52fad47133a3bf808d4fa7d13ebabc2045c2ab1f65b46e6e696dd80ab4b00f39"
+    }
+  ],
+  "id": "8dc02313078c71ab520c8c17c975e37163c55e04e5b1d76ca80503f83a541d67"
+}

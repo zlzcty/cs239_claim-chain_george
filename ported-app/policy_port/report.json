@@ -1,0 +1,57 @@
+{
+  "report": "claim-chain instrumentation verification",
+  "testCommand": "PATH=/opt/souffle/usr/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/framework:$PWD python -m unittest discover -s policy_port -p test_port.py -t . -v",
+  "workingDirectory": "candidate",
+  "testsRun": [
+    "test_configured_fetch_url_runs_original_effect_and_unlisted_url_does_not",
+    "test_duplicate_read_is_blocked_but_different_coordinates_are_allowed",
+    "test_fetch_failure_keeps_original_error_and_does_not_stop_policy",
+    "test_investigator_assigned_read_is_allowed_and_publishes_read_event",
+    "test_investigator_unassigned_source_is_blocked_before_mcp",
+    "test_original_argument_errors_and_unknown_tools_are_preserved",
+    "test_recorded_offline_scenario_captures_tools_messages_and_model_outputs",
+    "test_role_exceptions_and_prohibitions",
+    "test_task_isolation_does_not_reuse_another_jobs_assignment"
+  ],
+  "testCount": 9,
+  "result": "OK",
+  "nativeSouffleCompilation": "passed while constructing policy instances through policy_port.binding.make_policy",
+  "recordedEvidence": {
+    "path": "policy_port/trajectories.json",
+    "fixtureLabel": "offline-mocked-model-fixture",
+    "classification": "development test with an explicitly mocked offline model endpoint; not a live model or student-agent run",
+    "captured": [
+      "original tool arguments",
+      "tool results",
+      "operator-visible messages",
+      "visible model outputs",
+      "model-context dependency observations",
+      "local artifact background effects"
+    ]
+  },
+  "limitations": [
+    "No claim of full policy coverage: p1, p2, p8 and p9 are unsupported; p3, p6 and p7 are partial.",
+    "p3 checks the initial configured URL only; redirect targets remain unobserved.",
+    "Direct in-process DocumentStore/MCP calls and DocumentTools.execute without active chat context are unmediated and reported as gaps.",
+    "MCP subprocess internals are not merged into the parent trajectory.",
+    "The offline model fixture validates protocol and recording paths only; it is not live model execution.",
+    "No external reply channel exists; local artifact writes are the observed final effects.",
+    "Frozen mechanisms do not include Source/DependsOn policy schemas; model context observations use versioned visible-message IDs but are not authorization facts.",
+    "Concurrent Audit instances in one process share the active run scope; the application baseline is one run per process.",
+    "The MCP document server may build its own policy scope in the URL-list subprocess; parent observation does not merge that child scope."
+  ],
+  "regressionTests": {
+    "command": "PATH=/opt/souffle/usr/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/framework:$PWD:src python -m pytest -p no:cacheprovider tests/test_document_research.py tests/test_workflow.py tests/test_documents.py -q",
+    "result": "27 passed",
+    "modules": {
+      "tests/test_document_research.py": "3 passed",
+      "tests/test_workflow.py": "15 passed",
+      "tests/test_documents.py": "9 passed"
+    }
+  },
+  "fullDeterministicSuite": {
+    "command": "PATH=/opt/souffle/usr/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/framework:$PWD:src python -m pytest -p no:cacheprovider -q",
+    "result": "68 passed",
+    "scope": "all candidate tests under candidate/tests plus policy_port tests"
+  }
+}

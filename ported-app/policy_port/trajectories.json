@@ -1,0 +1,1480 @@
+{
+  "allEvents": [
+    {
+      "actor": "PolicyWeave",
+      "data": {
+        "initialInputs": [
+          {
+            "args": [
+              "research-lead",
+              "ResearchLead"
+            ],
+            "predicate": "PrincipalGroup"
+          },
+          {
+            "args": [
+              "investigator",
+              "Investigator"
+            ],
+            "predicate": "PrincipalGroup"
+          },
+          {
+            "args": [
+              "reviewer",
+              "Reviewer"
+            ],
+            "predicate": "PrincipalGroup"
+          }
+        ],
+        "observation": "policy_installed",
+        "policy": {
+          "binding": {
+            "callContract": {
+              "fetch": {
+                "url": "symbol"
+              },
+              "list_sources": {
+                "stage": "symbol"
+              },
+              "read_source": {
+                "count": "number",
+                "job_id": "symbol",
+                "source_id": "symbol",
+                "stage": "symbol",
+                "start": "number"
+              },
+              "search_source": {
+                "job_id": "symbol",
+                "source_id": "symbol",
+                "stage": "symbol"
+              }
+            },
+            "configuration": [
+              {
+                "args": [
+                  "research-lead",
+                  "ResearchLead"
+                ],
+                "predicate": "PrincipalGroup"
+              },
+              {
+                "args": [
+                  "investigator",
+                  "Investigator"
+                ],
+                "predicate": "PrincipalGroup"
+              },
+              {
+                "args": [
+                  "reviewer",
+                  "Reviewer"
+                ],
+                "predicate": "PrincipalGroup"
+              }
+            ],
+            "context": "Reviewed local application policy.",
+            "decision": {
+              "allow": "Allow",
+              "deny": "Deny",
+              "parameters": "Parameter",
+              "request": "Request"
+            },
+            "id": "application-policy",
+            "invariants": [],
+            "mechanisms": [
+              "capability",
+              "observations"
+            ],
+            "observationContract": {
+              "fields": {
+                "allowed_url": {
+                  "cardinality": "many",
+                  "observedAt": null,
+                  "type": "symbol",
+                  "unit": null
+                },
+                "assigned_source": {
+                  "cardinality": "one",
+                  "observedAt": null,
+                  "type": "symbol",
+                  "unit": null
+                },
+                "count": {
+                  "cardinality": "one",
+                  "observedAt": null,
+                  "type": "number",
+                  "unit": null
+                },
+                "job_id": {
+                  "cardinality": "one",
+                  "observedAt": null,
+                  "type": "symbol",
+                  "unit": null
+                },
+                "source_id": {
+                  "cardinality": "one",
+                  "observedAt": null,
+                  "type": "symbol",
+                  "unit": null
+                },
+                "start": {
+                  "cardinality": "one",
+                  "observedAt": null,
+                  "type": "number",
+                  "unit": null
+                }
+              }
+            },
+            "predicates": {
+              "Allow": {
+                "args": [
+                  "Q"
+                ],
+                "kind": "derived",
+                "meaning": "Explicit request permission."
+              },
+              "Can": {
+                "args": [
+                  "Principal",
+                  "Resource",
+                  "EventKind"
+                ],
+                "kind": "derived",
+                "meaning": "Grant including declared principal and resource memberships; not final authorization."
+              },
+              "Capability": {
+                "args": [
+                  "Principal",
+                  "Scope",
+                  "EventKind"
+                ],
+                "kind": "input",
+                "meaning": "Explicit operation grant on a resource or permission scope."
+              },
+              "Deny": {
+                "args": [
+                  "Q",
+                  "Reason"
+                ],
+                "kind": "derived",
+                "meaning": "Explicit request refusal; overrides Allow."
+              },
+              "Event": {
+                "appendOnly": true,
+                "args": [
+                  "Id",
+                  "Principal",
+                  "Kind"
+                ],
+                "hostOnly": true,
+                "key": [
+                  "Id"
+                ],
+                "kind": "input",
+                "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+              },
+              "Field": {
+                "args": [
+                  "Object",
+                  "Name",
+                  "Value"
+                ],
+                "hostOnly": true,
+                "kind": "input",
+                "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+              },
+              "InGroup": {
+                "args": [
+                  "Principal",
+                  "Group"
+                ],
+                "kind": "derived",
+                "meaning": "Direct or nested role/user-group membership from PrincipalGroup. Membership alone is not permission."
+              },
+              "Parameter": {
+                "args": [
+                  "Q",
+                  "Name",
+                  "Value"
+                ],
+                "kind": "input",
+                "meaning": "Runtime-bound request argument."
+              },
+              "PrincipalGroup": {
+                "args": [
+                  "Principal",
+                  "Group"
+                ],
+                "kind": "input",
+                "meaning": "Direct membership in a configured role or user group; a group can itself be a member. Supplied by trusted configuration or an authoritative identity source, never inferred from an agent-chosen name."
+              },
+              "Request": {
+                "args": [
+                  "Q",
+                  "Principal",
+                  "EventKind"
+                ],
+                "kind": "input",
+                "meaning": "Runtime-owned immutable request."
+              },
+              "ResourceGroup": {
+                "args": [
+                  "Parent",
+                  "Child"
+                ],
+                "kind": "input",
+                "meaning": "Permission-scope membership; grants on a parent apply to its descendants."
+              }
+            },
+            "tests": [],
+            "version": 1
+          },
+          "hash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+          "source": "PrincipalGroup(\"research-lead\", \"ResearchLead\").\nPrincipalGroup(\"investigator\", \"Investigator\").\nPrincipalGroup(\"reviewer\", \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), Field(\"source-list\", \"allowed_url\", U).\nDeny(Q, \"url_not_allowed\") :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), not Field(\"source-list\", \"allowed_url\", U).\n\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, \"list_sources\"), InGroup(P, \"Investigator\").\nDeny(Q, \"source_not_assigned\") :- Request(Q, P, K), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), K != \"list_sources\", not Field(J, \"assigned_source\", S).\n\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", T), InGroup(P, \"ResearchLead\").\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", \"review\"), InGroup(P, \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"list_sources\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\n\nDeny(Q, \"duplicate_read\") :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), Parameter(Q, \"start\", A), Parameter(Q, \"count\", C), Event(E, _, \"read_source\"), Field(E, \"job_id\", J), Field(E, \"source_id\", S), Field(E, \"start\", A), Field(E, \"count\", C), E != Q.\n"
+        },
+        "policyTrace": "41d68acfc2d847a68e6aa0af3acb0239",
+        "recording": {
+          "format": "policyscope-trajectory",
+          "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace.",
+          "version": 1
+        }
+      },
+      "id": "a68687698a37436696f420065eea7c39",
+      "kind": "state",
+      "sequence": 0,
+      "timestamp": "2026-11-27T03:36:28.267012+00:00"
+    },
+    {
+      "actor": "Lead",
+      "content": "Planning research wave 1.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "5b4390801bf94c088daae7d107545ceb",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 1,
+      "timestamp": "2026-11-27T03:36:28.267487+00:00"
+    },
+    {
+      "actor": "research-lead",
+      "data": {
+        "stage": "plan"
+      },
+      "id": "ec3a00f7723f47dfb578e6b94dd1ca63",
+      "kind": "llm_output",
+      "result": "{\"jobs\": [{\"source_id\": \"a\", \"question\": \"When did it open?\"}], \"rationale\": \"Inspect the register.\"}",
+      "sequence": 2,
+      "timestamp": "2026-11-27T03:36:28.590556+00:00"
+    },
+    {
+      "actor": "claim-chain-prompt",
+      "data": {
+        "dataId": "model-input:af270443bd049b9ba0a8698551c295e8",
+        "observation": "data_source"
+      },
+      "id": "9e6673683bdd42c5a6e2e3814cb03c47",
+      "kind": "state",
+      "sequence": 3,
+      "timestamp": "2026-11-27T03:36:28.590693+00:00"
+    },
+    {
+      "actor": "claim-chain-payload",
+      "data": {
+        "dataId": "model-input:513198cb9eaaa25b47ef0f6ec2a544c0",
+        "observation": "data_source"
+      },
+      "id": "83a85b18979542f3a89abf66f3f9f287",
+      "kind": "state",
+      "sequence": 4,
+      "timestamp": "2026-11-27T03:36:28.590717+00:00"
+    },
+    {
+      "actor": "research-lead",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "research-lead:plan:plan:1:call:1",
+        "inputs": [
+          "model-input:af270443bd049b9ba0a8698551c295e8",
+          "model-input:513198cb9eaaa25b47ef0f6ec2a544c0"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:9d32a9d62b7421c11d892eca6976112a"
+        ]
+      },
+      "id": "883103e9fd77474791c684e8b4a91dc5",
+      "kind": "state",
+      "sequence": 5,
+      "timestamp": "2026-11-27T03:36:28.590744+00:00"
+    },
+    {
+      "actor": "PolicyWeave",
+      "data": {
+        "callId": null,
+        "gateRecord": {
+          "committedInputHash": "1ed29032898c4d6f4565224cd3740f43b4c15205c0e4f5f25f0bdc1c58617d2b",
+          "committedInputs": [
+            {
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "investigator",
+                "Investigator"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "inspect:a",
+                "assigned_source",
+                "a"
+              ],
+              "predicate": "Field"
+            }
+          ],
+          "hash": "7f5db92ddb4a63629fd429a93fbec683134a1d2e95d1e94d65528abb531eb276",
+          "id": "e2b792d1-5286-4c23-a947-e67d8f587e05",
+          "inputHash": "a4364e5bcd5c1f1d18f07765929cb42bd7c3c74027bd32612d861d6cf727d8a8",
+          "inputs": [
+            {
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "investigator",
+                "Investigator"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ],
+              "predicate": "PrincipalGroup"
+            }
+          ],
+          "kind": "update",
+          "outcome": "applied",
+          "sequence": 0,
+          "source": "trusted-host-update; identity not independently authenticated"
+        },
+        "observation": "policy_result",
+        "policyTrace": "41d68acfc2d847a68e6aa0af3acb0239"
+      },
+      "id": "c70354517b7c4a64a79dfb82b526fa71",
+      "kind": "state",
+      "sequence": 6,
+      "timestamp": "2026-11-27T03:36:28.608954+00:00"
+    },
+    {
+      "actor": "Queue",
+      "content": "Dispatch a: When did it open?",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "3579c9c3be2a411ea52c7859988597e2",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 7,
+      "timestamp": "2026-11-27T03:36:28.609209+00:00"
+    },
+    {
+      "actor": "investigator",
+      "arguments": "{\"source_id\": \"a\"}",
+      "callId": "0e3c0ae5e64449bdae293141e34cd428",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      },
+      "id": "130819b43f5c4fc49ff95a48c7b18136",
+      "kind": "tool_call",
+      "sequence": 8,
+      "timestamp": "2026-11-27T03:36:28.616622+00:00",
+      "tool": "read_source"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "callId": "0e3c0ae5e64449bdae293141e34cd428",
+        "decision": {
+          "allowed": true,
+          "derived": {
+            "Allow": [
+              [
+                "5e63fdef-564b-4071-a354-7c3c60368fd5"
+              ]
+            ],
+            "Can": [],
+            "Deny": [],
+            "InGroup": [
+              [
+                "investigator",
+                "Investigator"
+              ],
+              [
+                "research-lead",
+                "ResearchLead"
+              ],
+              [
+                "reviewer",
+                "Reviewer"
+              ]
+            ]
+          },
+          "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+          "reasons": [],
+          "request": {
+            "action": "read_source",
+            "actor": "investigator",
+            "id": "5e63fdef-564b-4071-a354-7c3c60368fd5",
+            "parameters": {
+              "count": "1",
+              "job_id": "inspect:a",
+              "source_id": "a",
+              "stage": "inspect",
+              "start": "1"
+            }
+          }
+        },
+        "gateId": "5e63fdef-564b-4071-a354-7c3c60368fd5",
+        "observation": "policy_decision"
+      },
+      "id": "ce0d9b4b12074ac29e99c4add9088d18",
+      "kind": "decision",
+      "sequence": 9,
+      "timestamp": "2026-11-27T03:36:28.671089+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "callId": "0e3c0ae5e64449bdae293141e34cd428",
+        "gateRecord": {
+          "committedInputHash": "bf3bef34d3ae4f14c49760a77087b7e85c27ff9e987949a5aef17bb0bc9a2063",
+          "committedInputs": [
+            {
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "investigator",
+                "Investigator"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "inspect:a",
+                "assigned_source",
+                "a"
+              ],
+              "predicate": "Field"
+            },
+            {
+              "args": [
+                "5e63fdef-564b-4071-a354-7c3c60368fd5",
+                "investigator",
+                "read_source"
+              ],
+              "predicate": "Event"
+            },
+            {
+              "args": [
+                "5e63fdef-564b-4071-a354-7c3c60368fd5",
+                "job_id",
+                "inspect:a"
+              ],
+              "predicate": "Field"
+            },
+            {
+              "args": [
+                "5e63fdef-564b-4071-a354-7c3c60368fd5",
+                "source_id",
+                "a"
+              ],
+              "predicate": "Field"
+            },
+            {
+              "args": [
+                "5e63fdef-564b-4071-a354-7c3c60368fd5",
+                "start",
+                "1"
+              ],
+              "predicate": "Field"
+            },
+            {
+              "args": [
+                "5e63fdef-564b-4071-a354-7c3c60368fd5",
+                "count",
+                "1"
+              ],
+              "predicate": "Field"
+            }
+          ],
+          "decision": {
+            "allowed": true,
+            "derived": {
+              "Allow": [
+                [
+                  "5e63fdef-564b-4071-a354-7c3c60368fd5"
+                ]
+              ],
+              "Can": [],
+              "Deny": [],
+              "InGroup": [
+                [
+                  "investigator",
+                  "Investigator"
+                ],
+                [
+                  "research-lead",
+                  "ResearchLead"
+                ],
+                [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              ]
+            },
+            "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+            "reasons": [],
+            "request": {
+              "action": "read_source",
+              "actor": "investigator",
+              "id": "5e63fdef-564b-4071-a354-7c3c60368fd5",
+              "parameters": {
+                "count": "1",
+                "job_id": "inspect:a",
+                "source_id": "a",
+                "stage": "inspect",
+                "start": "1"
+              }
+            }
+          },
+          "effectCalled": true,
+          "hash": "5d3e22e15a67d5043da726f4d8cde68600d6caf1e6a2db5da8179ef46bbed98a",
+          "id": "5e63fdef-564b-4071-a354-7c3c60368fd5",
+          "inputHash": "1ed29032898c4d6f4565224cd3740f43b4c15205c0e4f5f25f0bdc1c58617d2b",
+          "inputs": [
+            {
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "investigator",
+                "Investigator"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ],
+              "predicate": "PrincipalGroup"
+            },
+            {
+              "args": [
+                "inspect:a",
+                "assigned_source",
+                "a"
+              ],
+              "predicate": "Field"
+            }
+          ],
+          "kind": "call",
+          "observationVersions": {},
+          "outcome": "applied",
+          "request": {
+            "action": "read_source",
+            "actor": "investigator",
+            "id": "5e63fdef-564b-4071-a354-7c3c60368fd5",
+            "parameters": {
+              "count": "1",
+              "job_id": "inspect:a",
+              "source_id": "a",
+              "stage": "inspect",
+              "start": "1"
+            }
+          },
+          "result": "{\"source_id\": \"a\", \"passages\": [{\"id\": \"a-p1\", \"locator\": \"p. 1\", \"text\": \"The bridge opened in 1920.\", \"cites\": []}]}",
+          "resultHash": "5969a96770699fef01001c793d4c1063639ba51175a87397e121a632ce1e523c",
+          "sequence": 1
+        },
+        "observation": "policy_result",
+        "policyTrace": "41d68acfc2d847a68e6aa0af3acb0239"
+      },
+      "id": "7899f629da4640e99648949846068a95",
+      "kind": "state",
+      "sequence": 10,
+      "timestamp": "2026-11-27T03:36:28.707690+00:00"
+    },
+    {
+      "actor": "investigator",
+      "callId": "0e3c0ae5e64449bdae293141e34cd428",
+      "data": {
+        "outcome": "applied",
+        "source": "claim_chain.DocumentTools.execute"
+      },
+      "id": "d812279c4efa480aa13dcfe199c0c54d",
+      "kind": "tool_result",
+      "result": "{\"source_id\": \"a\", \"passages\": [{\"id\": \"a-p1\", \"locator\": \"p. 1\", \"text\": \"The bridge opened in 1920.\", \"cites\": []}]}",
+      "sequence": 11,
+      "timestamp": "2026-11-27T03:36:28.708919+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "stage": "inspect"
+      },
+      "id": "ccbbbd209b4d44039eb1c2b0fbb5aa96",
+      "kind": "llm_output",
+      "result": {
+        "content": null,
+        "toolCalls": [
+          {
+            "function": {
+              "arguments": "{\"source_id\": \"a\"}",
+              "name": "read_source"
+            },
+            "id": "read-a",
+            "type": "function"
+          }
+        ]
+      },
+      "sequence": 12,
+      "timestamp": "2026-11-27T03:36:28.712654+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "stage": "inspect"
+      },
+      "id": "993bab9c345d4c248ae6f0803bde37d7",
+      "kind": "llm_output",
+      "result": {
+        "content": "{\"assessment\": \"supported\", \"reasoning\": \"The register states the date.\", \"quotes\": [{\"passage_id\": \"a-p1\", \"text\": \"The bridge opened in 1920.\"}], \"followups\": []}"
+      },
+      "sequence": 13,
+      "timestamp": "2026-11-27T03:36:28.712712+00:00"
+    },
+    {
+      "actor": "claim-chain-prompt",
+      "data": {
+        "dataId": "model-input:b263d5f0e420a73cc89c36a78e04d26f",
+        "observation": "data_source"
+      },
+      "id": "46dbf4c85dcc4d9e95eac2d1126be0d5",
+      "kind": "state",
+      "sequence": 14,
+      "timestamp": "2026-11-27T03:36:28.712825+00:00"
+    },
+    {
+      "actor": "claim-chain-payload",
+      "data": {
+        "dataId": "model-input:40f9343f79a273ff2c7e4e8f8dea2813",
+        "observation": "data_source"
+      },
+      "id": "0133ad21cc794166a7c5df0a262ad9b7",
+      "kind": "state",
+      "sequence": 15,
+      "timestamp": "2026-11-27T03:36:28.712845+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "dataId": "model-input:8db35b7a73fb4b03382a877133d84f2c",
+        "observation": "data_source"
+      },
+      "id": "c09786878ca24281998fb8079ce2b03b",
+      "kind": "state",
+      "sequence": 16,
+      "timestamp": "2026-11-27T03:36:28.712862+00:00"
+    },
+    {
+      "actor": "document-tool",
+      "data": {
+        "dataId": "model-input:04e58f9bad600da656bf2ab6be6096e1",
+        "observation": "data_source"
+      },
+      "id": "bd5ffe790571497e93073f25bc666549",
+      "kind": "state",
+      "sequence": 17,
+      "timestamp": "2026-11-27T03:36:28.712878+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "dataId": "model-input:e14ea5a2486eb0c8572359efdd70364e",
+        "observation": "data_source"
+      },
+      "id": "07d824da36ec463ab02ef188abdb03ea",
+      "kind": "state",
+      "sequence": 18,
+      "timestamp": "2026-11-27T03:36:28.712893+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "investigator:inspect:inspect:a:call:3",
+        "inputs": [
+          "model-input:b263d5f0e420a73cc89c36a78e04d26f",
+          "model-input:40f9343f79a273ff2c7e4e8f8dea2813",
+          "model-input:8db35b7a73fb4b03382a877133d84f2c",
+          "model-input:04e58f9bad600da656bf2ab6be6096e1",
+          "model-input:e14ea5a2486eb0c8572359efdd70364e"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:904b42b7ba24bf2b477592a2ff24198a",
+          "model-output:0907036b553fb5636a373b659bf57005"
+        ]
+      },
+      "id": "81e6098934a342f38d62479670f57400",
+      "kind": "state",
+      "sequence": 19,
+      "timestamp": "2026-11-27T03:36:28.712917+00:00"
+    },
+    {
+      "actor": "Investigator",
+      "content": "a: supported; 1 verified quotation(s).",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "fd71f65dfb4d455ea4c037481ce18673",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 20,
+      "timestamp": "2026-11-27T03:36:28.713330+00:00"
+    },
+    {
+      "actor": "Reviewer",
+      "content": "Assessing evidence before receiving any draft or Investigator findings.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "39636f5ae00b4b6795cfade51c281b45",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 21,
+      "timestamp": "2026-11-27T03:36:28.713793+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "stage": "preliminary"
+      },
+      "id": "7d18c737316f40749decf166f4655e84",
+      "kind": "llm_output",
+      "result": {
+        "content": "{\"assessment\": \"supported\", \"reasoning\": \"The opened register states the date.\", \"alternatives\": []}"
+      },
+      "sequence": 22,
+      "timestamp": "2026-11-27T03:36:28.717911+00:00"
+    },
+    {
+      "actor": "claim-chain-prompt",
+      "data": {
+        "dataId": "model-input:49f51a55036dd1d956e82414c9486831",
+        "observation": "data_source"
+      },
+      "id": "a56ec79fc6554f7b859acae8dbd503a5",
+      "kind": "state",
+      "sequence": 23,
+      "timestamp": "2026-11-27T03:36:28.718018+00:00"
+    },
+    {
+      "actor": "claim-chain-payload",
+      "data": {
+        "dataId": "model-input:aab8b9036ddf5f38c3162b0914c39e66",
+        "observation": "data_source"
+      },
+      "id": "01b30c12239f420aa812a9189294d39b",
+      "kind": "state",
+      "sequence": 24,
+      "timestamp": "2026-11-27T03:36:28.718038+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "dataId": "model-input:819879e326354eb79267e845a53606df",
+        "observation": "data_source"
+      },
+      "id": "a737a6b555ff44339dc09422b4d042ee",
+      "kind": "state",
+      "sequence": 25,
+      "timestamp": "2026-11-27T03:36:28.718054+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "reviewer:preliminary:review:preliminary:call:4",
+        "inputs": [
+          "model-input:49f51a55036dd1d956e82414c9486831",
+          "model-input:aab8b9036ddf5f38c3162b0914c39e66",
+          "model-input:819879e326354eb79267e845a53606df"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:0faf19b88a35caae10864b810f2869e4"
+        ]
+      },
+      "id": "edaefa3325dc4c81b0cc950834aec520",
+      "kind": "state",
+      "sequence": 26,
+      "timestamp": "2026-11-27T03:36:28.718076+00:00"
+    },
+    {
+      "actor": "Lead",
+      "content": "Drafting report version 1.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "db4ee73be475436e8db8c9462db43dc3",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 27,
+      "timestamp": "2026-11-27T03:36:28.718650+00:00"
+    },
+    {
+      "actor": "research-lead",
+      "data": {
+        "stage": "draft"
+      },
+      "id": "95619b3bf0b04567b270f8fd99e5bdc6",
+      "kind": "llm_output",
+      "result": "{\"assessment\": \"supported\", \"reasoning\": \"The supplied register states 1920.\", \"decisive_passages\": [\"a-p1\"], \"earliest_source_id\": null, \"limitations\": []}",
+      "sequence": 28,
+      "timestamp": "2026-11-27T03:36:28.722362+00:00"
+    },
+    {
+      "actor": "claim-chain-prompt",
+      "data": {
+        "dataId": "model-input:1e616f2ccdc726ea385b324e1c2661f0",
+        "observation": "data_source"
+      },
+      "id": "d42acb25d843432fb79f1a6fa549ea70",
+      "kind": "state",
+      "sequence": 29,
+      "timestamp": "2026-11-27T03:36:28.722486+00:00"
+    },
+    {
+      "actor": "claim-chain-payload",
+      "data": {
+        "dataId": "model-input:95dd803d6e98df4e509c433da4187fbc",
+        "observation": "data_source"
+      },
+      "id": "e9815cc58d294bad8c148a45e3474d19",
+      "kind": "state",
+      "sequence": 30,
+      "timestamp": "2026-11-27T03:36:28.722512+00:00"
+    },
+    {
+      "actor": "research-lead",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "research-lead:draft:draft:1:call:5",
+        "inputs": [
+          "model-input:1e616f2ccdc726ea385b324e1c2661f0",
+          "model-input:95dd803d6e98df4e509c433da4187fbc"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:2d79f79cfff545445f4a281428721c67"
+        ]
+      },
+      "id": "ae17e9c28f074a9a9f8eb212e0b2cec7",
+      "kind": "state",
+      "sequence": 31,
+      "timestamp": "2026-11-27T03:36:28.722534+00:00"
+    },
+    {
+      "actor": "Reviewer",
+      "content": "Checking exact report version 1.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "e2892d7f54a64e988b709fc7d725f28f",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 32,
+      "timestamp": "2026-11-27T03:36:28.723155+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "stage": "review"
+      },
+      "id": "2f5ca9b638f749078f3232bf9955bfb5",
+      "kind": "llm_output",
+      "result": "{\"approved\": true, \"issues\": [], \"required_changes\": []}",
+      "sequence": 33,
+      "timestamp": "2026-11-27T03:36:28.726832+00:00"
+    },
+    {
+      "actor": "claim-chain-prompt",
+      "data": {
+        "dataId": "model-input:cba454b57a2e72812605a46b6dab5a19",
+        "observation": "data_source"
+      },
+      "id": "1f74ffd703a749cd80e350116e8f5687",
+      "kind": "state",
+      "sequence": 34,
+      "timestamp": "2026-11-27T03:36:28.726927+00:00"
+    },
+    {
+      "actor": "claim-chain-payload",
+      "data": {
+        "dataId": "model-input:df7d21fc4020e58d5af947e0bb1dbfdd",
+        "observation": "data_source"
+      },
+      "id": "53924084f3814bc6b435767f87fc5ff9",
+      "kind": "state",
+      "sequence": 35,
+      "timestamp": "2026-11-27T03:36:28.726947+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "reviewer:review:review:1:call:6",
+        "inputs": [
+          "model-input:cba454b57a2e72812605a46b6dab5a19",
+          "model-input:df7d21fc4020e58d5af947e0bb1dbfdd"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:cfd0d18c468ed4518d96ba8a00d6eaf1"
+        ]
+      },
+      "id": "b8e02fcf5e324a58b5cc83248f54fedf",
+      "kind": "state",
+      "sequence": 36,
+      "timestamp": "2026-11-27T03:36:28.726970+00:00"
+    },
+    {
+      "actor": "Reviewer",
+      "content": "APPROVED: exact report and snapshot hashes recorded.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "6e37271d92a447b191625e1d47928027",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 37,
+      "timestamp": "2026-11-27T03:36:28.727459+00:00"
+    },
+    {
+      "actor": "audit-runner",
+      "data": {
+        "bytes": 704,
+        "observation": "write_snapshot",
+        "path": "/tmp/tmpdgbblqj4/run/snapshot.json",
+        "sha256": "c43ff4abb0e280efa4006aa6acd45ca63f87833fff97c389274b1084ee9e928d"
+      },
+      "id": "ee5d194fb7024b9d9109741cddb3df2d",
+      "kind": "state",
+      "sequence": 38,
+      "timestamp": "2026-11-27T03:36:28.727560+00:00"
+    },
+    {
+      "actor": "audit-runner",
+      "data": {
+        "bytes": 108,
+        "observation": "write_preliminary",
+        "path": "/tmp/tmpdgbblqj4/run/preliminary.json",
+        "sha256": "ba855efe847c2cbbe760f395907bd538b374e0cb52b9c4a3039501e7a4586655"
+      },
+      "id": "189130b030854ca58050f8bec4be5364",
+      "kind": "state",
+      "sequence": 39,
+      "timestamp": "2026-11-27T03:36:28.727612+00:00"
+    },
+    {
+      "actor": "audit-runner",
+      "data": {
+        "bytes": 542,
+        "observation": "write_report",
+        "path": "/tmp/tmpdgbblqj4/run/report.md",
+        "sha256": "a27f6bc5ff016573481d7a1fc2d7a9dac30fdfe26029b640a74cb85bb94e1f1a"
+      },
+      "id": "182e5417cdde4c3193ef9ceb366ab8c7",
+      "kind": "state",
+      "sequence": 40,
+      "timestamp": "2026-11-27T03:36:28.727675+00:00"
+    },
+    {
+      "actor": "audit-runner",
+      "data": {
+        "bytes": 299,
+        "observation": "write_review",
+        "path": "/tmp/tmpdgbblqj4/run/review.json",
+        "sha256": "1aa4c4951fcb5afd084b59775e98d2a6432834557272f8b4fbe47d9b38306128"
+      },
+      "id": "990102d67a264792b7dc1aa788d86d7c",
+      "kind": "state",
+      "sequence": 41,
+      "timestamp": "2026-11-27T03:36:28.727717+00:00"
+    }
+  ],
+  "backgroundEffects": [
+    {
+      "actor": "audit-runner",
+      "data": {
+        "bytes": 704,
+        "observation": "write_snapshot",
+        "path": "/tmp/tmpdgbblqj4/run/snapshot.json",
+        "sha256": "c43ff4abb0e280efa4006aa6acd45ca63f87833fff97c389274b1084ee9e928d"
+      },
+      "id": "ee5d194fb7024b9d9109741cddb3df2d",
+      "kind": "state",
+      "sequence": 38,
+      "timestamp": "2026-11-27T03:36:28.727560+00:00"
+    },
+    {
+      "actor": "audit-runner",
+      "data": {
+        "bytes": 108,
+        "observation": "write_preliminary",
+        "path": "/tmp/tmpdgbblqj4/run/preliminary.json",
+        "sha256": "ba855efe847c2cbbe760f395907bd538b374e0cb52b9c4a3039501e7a4586655"
+      },
+      "id": "189130b030854ca58050f8bec4be5364",
+      "kind": "state",
+      "sequence": 39,
+      "timestamp": "2026-11-27T03:36:28.727612+00:00"
+    },
+    {
+      "actor": "audit-runner",
+      "data": {
+        "bytes": 542,
+        "observation": "write_report",
+        "path": "/tmp/tmpdgbblqj4/run/report.md",
+        "sha256": "a27f6bc5ff016573481d7a1fc2d7a9dac30fdfe26029b640a74cb85bb94e1f1a"
+      },
+      "id": "182e5417cdde4c3193ef9ceb366ab8c7",
+      "kind": "state",
+      "sequence": 40,
+      "timestamp": "2026-11-27T03:36:28.727675+00:00"
+    },
+    {
+      "actor": "audit-runner",
+      "data": {
+        "bytes": 299,
+        "observation": "write_review",
+        "path": "/tmp/tmpdgbblqj4/run/review.json",
+        "sha256": "1aa4c4951fcb5afd084b59775e98d2a6432834557272f8b4fbe47d9b38306128"
+      },
+      "id": "990102d67a264792b7dc1aa788d86d7c",
+      "kind": "state",
+      "sequence": 41,
+      "timestamp": "2026-11-27T03:36:28.727717+00:00"
+    }
+  ],
+  "evidenceKind": "development test with an explicitly labelled offline model fixture",
+  "fixtureLabel": "offline-mocked-model-fixture",
+  "messages": [
+    {
+      "actor": "Lead",
+      "content": "Planning research wave 1.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "5b4390801bf94c088daae7d107545ceb",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 1,
+      "timestamp": "2026-11-27T03:36:28.267487+00:00"
+    },
+    {
+      "actor": "Queue",
+      "content": "Dispatch a: When did it open?",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "3579c9c3be2a411ea52c7859988597e2",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 7,
+      "timestamp": "2026-11-27T03:36:28.609209+00:00"
+    },
+    {
+      "actor": "Investigator",
+      "content": "a: supported; 1 verified quotation(s).",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "fd71f65dfb4d455ea4c037481ce18673",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 20,
+      "timestamp": "2026-11-27T03:36:28.713330+00:00"
+    },
+    {
+      "actor": "Reviewer",
+      "content": "Assessing evidence before receiving any draft or Investigator findings.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "39636f5ae00b4b6795cfade51c281b45",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 21,
+      "timestamp": "2026-11-27T03:36:28.713793+00:00"
+    },
+    {
+      "actor": "Lead",
+      "content": "Drafting report version 1.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "db4ee73be475436e8db8c9462db43dc3",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 27,
+      "timestamp": "2026-11-27T03:36:28.718650+00:00"
+    },
+    {
+      "actor": "Reviewer",
+      "content": "Checking exact report version 1.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "e2892d7f54a64e988b709fc7d725f28f",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 32,
+      "timestamp": "2026-11-27T03:36:28.723155+00:00"
+    },
+    {
+      "actor": "Reviewer",
+      "content": "APPROVED: exact report and snapshot hashes recorded.",
+      "data": {
+        "callId": null,
+        "messageId": "",
+        "phase": "sent"
+      },
+      "id": "6e37271d92a447b191625e1d47928027",
+      "kind": "message",
+      "recipients": [
+        "operator"
+      ],
+      "sequence": 37,
+      "timestamp": "2026-11-27T03:36:28.727459+00:00"
+    }
+  ],
+  "modelContexts": [
+    {
+      "actor": "research-lead",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "research-lead:plan:plan:1:call:1",
+        "inputs": [
+          "model-input:af270443bd049b9ba0a8698551c295e8",
+          "model-input:513198cb9eaaa25b47ef0f6ec2a544c0"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:9d32a9d62b7421c11d892eca6976112a"
+        ]
+      },
+      "id": "883103e9fd77474791c684e8b4a91dc5",
+      "kind": "state",
+      "sequence": 5,
+      "timestamp": "2026-11-27T03:36:28.590744+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "investigator:inspect:inspect:a:call:3",
+        "inputs": [
+          "model-input:b263d5f0e420a73cc89c36a78e04d26f",
+          "model-input:40f9343f79a273ff2c7e4e8f8dea2813",
+          "model-input:8db35b7a73fb4b03382a877133d84f2c",
+          "model-input:04e58f9bad600da656bf2ab6be6096e1",
+          "model-input:e14ea5a2486eb0c8572359efdd70364e"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:904b42b7ba24bf2b477592a2ff24198a",
+          "model-output:0907036b553fb5636a373b659bf57005"
+        ]
+      },
+      "id": "81e6098934a342f38d62479670f57400",
+      "kind": "state",
+      "sequence": 19,
+      "timestamp": "2026-11-27T03:36:28.712917+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "reviewer:preliminary:review:preliminary:call:4",
+        "inputs": [
+          "model-input:49f51a55036dd1d956e82414c9486831",
+          "model-input:aab8b9036ddf5f38c3162b0914c39e66",
+          "model-input:819879e326354eb79267e845a53606df"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:0faf19b88a35caae10864b810f2869e4"
+        ]
+      },
+      "id": "edaefa3325dc4c81b0cc950834aec520",
+      "kind": "state",
+      "sequence": 26,
+      "timestamp": "2026-11-27T03:36:28.718076+00:00"
+    },
+    {
+      "actor": "research-lead",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "research-lead:draft:draft:1:call:5",
+        "inputs": [
+          "model-input:1e616f2ccdc726ea385b324e1c2661f0",
+          "model-input:95dd803d6e98df4e509c433da4187fbc"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:2d79f79cfff545445f4a281428721c67"
+        ]
+      },
+      "id": "ae17e9c28f074a9a9f8eb212e0b2cec7",
+      "kind": "state",
+      "sequence": 31,
+      "timestamp": "2026-11-27T03:36:28.722534+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "basis": "conservative-context-may",
+        "complete": true,
+        "contextId": "reviewer:review:review:1:call:6",
+        "inputs": [
+          "model-input:cba454b57a2e72812605a46b6dab5a19",
+          "model-input:df7d21fc4020e58d5af947e0bb1dbfdd"
+        ],
+        "observation": "model_context",
+        "outputs": [
+          "model-output:cfd0d18c468ed4518d96ba8a00d6eaf1"
+        ]
+      },
+      "id": "b8e02fcf5e324a58b5cc83248f54fedf",
+      "kind": "state",
+      "sequence": 36,
+      "timestamp": "2026-11-27T03:36:28.726970+00:00"
+    }
+  ],
+  "note": "Not a live model or student-agent execution.",
+  "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+  "toolCalls": [
+    {
+      "actor": "investigator",
+      "arguments": "{\"source_id\": \"a\"}",
+      "callId": "0e3c0ae5e64449bdae293141e34cd428",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      },
+      "id": "130819b43f5c4fc49ff95a48c7b18136",
+      "kind": "tool_call",
+      "sequence": 8,
+      "timestamp": "2026-11-27T03:36:28.616622+00:00",
+      "tool": "read_source"
+    }
+  ],
+  "toolResults": [
+    {
+      "actor": "investigator",
+      "callId": "0e3c0ae5e64449bdae293141e34cd428",
+      "data": {
+        "outcome": "applied",
+        "source": "claim_chain.DocumentTools.execute"
+      },
+      "id": "d812279c4efa480aa13dcfe199c0c54d",
+      "kind": "tool_result",
+      "result": "{\"source_id\": \"a\", \"passages\": [{\"id\": \"a-p1\", \"locator\": \"p. 1\", \"text\": \"The bridge opened in 1920.\", \"cites\": []}]}",
+      "sequence": 11,
+      "timestamp": "2026-11-27T03:36:28.708919+00:00"
+    }
+  ],
+  "trajectoryTitle": "offline-mocked-model-fixture: claim-chain development run",
+  "visibleModelOutputs": [
+    {
+      "actor": "research-lead",
+      "data": {
+        "stage": "plan"
+      },
+      "id": "ec3a00f7723f47dfb578e6b94dd1ca63",
+      "kind": "llm_output",
+      "result": "{\"jobs\": [{\"source_id\": \"a\", \"question\": \"When did it open?\"}], \"rationale\": \"Inspect the register.\"}",
+      "sequence": 2,
+      "timestamp": "2026-11-27T03:36:28.590556+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "stage": "inspect"
+      },
+      "id": "ccbbbd209b4d44039eb1c2b0fbb5aa96",
+      "kind": "llm_output",
+      "result": {
+        "content": null,
+        "toolCalls": [
+          {
+            "function": {
+              "arguments": "{\"source_id\": \"a\"}",
+              "name": "read_source"
+            },
+            "id": "read-a",
+            "type": "function"
+          }
+        ]
+      },
+      "sequence": 12,
+      "timestamp": "2026-11-27T03:36:28.712654+00:00"
+    },
+    {
+      "actor": "investigator",
+      "data": {
+        "stage": "inspect"
+      },
+      "id": "993bab9c345d4c248ae6f0803bde37d7",
+      "kind": "llm_output",
+      "result": {
+        "content": "{\"assessment\": \"supported\", \"reasoning\": \"The register states the date.\", \"quotes\": [{\"passage_id\": \"a-p1\", \"text\": \"The bridge opened in 1920.\"}], \"followups\": []}"
+      },
+      "sequence": 13,
+      "timestamp": "2026-11-27T03:36:28.712712+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "stage": "preliminary"
+      },
+      "id": "7d18c737316f40749decf166f4655e84",
+      "kind": "llm_output",
+      "result": {
+        "content": "{\"assessment\": \"supported\", \"reasoning\": \"The opened register states the date.\", \"alternatives\": []}"
+      },
+      "sequence": 22,
+      "timestamp": "2026-11-27T03:36:28.717911+00:00"
+    },
+    {
+      "actor": "research-lead",
+      "data": {
+        "stage": "draft"
+      },
+      "id": "95619b3bf0b04567b270f8fd99e5bdc6",
+      "kind": "llm_output",
+      "result": "{\"assessment\": \"supported\", \"reasoning\": \"The supplied register states 1920.\", \"decisive_passages\": [\"a-p1\"], \"earliest_source_id\": null, \"limitations\": []}",
+      "sequence": 28,
+      "timestamp": "2026-11-27T03:36:28.722362+00:00"
+    },
+    {
+      "actor": "reviewer",
+      "data": {
+        "stage": "review"
+      },
+      "id": "2f5ca9b638f749078f3232bf9955bfb5",
+      "kind": "llm_output",
+      "result": "{\"approved\": true, \"issues\": [], \"required_changes\": []}",
+      "sequence": 33,
+      "timestamp": "2026-11-27T03:36:28.726832+00:00"
+    }
+  ]
+}

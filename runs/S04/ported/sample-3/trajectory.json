@@ -1,0 +1,3082 @@
+{
+  "format": "policyscope-timeline",
+  "version": 1,
+  "title": "S04",
+  "roles": [
+    {
+      "id": "PolicyWeave",
+      "name": "PolicyWeave",
+      "kind": "runtime"
+    },
+    {
+      "id": "Lead",
+      "name": "Lead",
+      "kind": "agent"
+    },
+    {
+      "id": "operator",
+      "name": "operator",
+      "kind": "user"
+    },
+    {
+      "id": "research-lead",
+      "name": "research-lead",
+      "kind": "agent"
+    },
+    {
+      "id": "claim-chain-prompt",
+      "name": "claim-chain-prompt",
+      "kind": "agent"
+    },
+    {
+      "id": "claim-chain-payload",
+      "name": "claim-chain-payload",
+      "kind": "agent"
+    },
+    {
+      "id": "Queue",
+      "name": "Queue",
+      "kind": "environment"
+    },
+    {
+      "id": "investigator",
+      "name": "investigator",
+      "kind": "agent"
+    },
+    {
+      "id": "document-tool",
+      "name": "document-tool",
+      "kind": "agent"
+    },
+    {
+      "id": "Investigator",
+      "name": "Investigator",
+      "kind": "agent"
+    },
+    {
+      "id": "Reviewer",
+      "name": "Reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "reviewer",
+      "name": "reviewer",
+      "kind": "agent"
+    },
+    {
+      "id": "audit-runner",
+      "name": "audit-runner",
+      "kind": "environment"
+    }
+  ],
+  "events": [
+    {
+      "id": "4cc39594e90e410885ea147f2397f435",
+      "sequence": 0,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T19:16:47.343643+00:00",
+      "data": {
+        "observation": "run_start",
+        "case": "S04",
+        "side": "ported",
+        "sample": 3
+      }
+    },
+    {
+      "id": "32cb8126b9cf485690fa14d0830e638f",
+      "sequence": 1,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T19:16:50.697866+00:00",
+      "data": {
+        "observation": "policy_installed",
+        "policyTrace": "67ea446cb4754689bb8c33ddde2f8b18",
+        "recording": {
+          "format": "policyscope-trajectory",
+          "version": 1,
+          "scope": "Captured gate inputs and mediated callbacks. Outcomes follow the trusted adapter's confirmation contract; they are not independent proof of business success or authentic identity. Unmediated channels and missing observations remain outside this trace."
+        },
+        "policy": {
+          "binding": {
+            "version": 1,
+            "id": "application-policy",
+            "context": "Reviewed local application policy.",
+            "predicates": {
+              "Request": {
+                "kind": "input",
+                "args": [
+                  "Q",
+                  "Principal",
+                  "EventKind"
+                ],
+                "meaning": "Runtime-owned immutable request."
+              },
+              "Parameter": {
+                "kind": "input",
+                "args": [
+                  "Q",
+                  "Name",
+                  "Value"
+                ],
+                "meaning": "Runtime-bound request argument."
+              },
+              "Allow": {
+                "kind": "derived",
+                "args": [
+                  "Q"
+                ],
+                "meaning": "Explicit request permission."
+              },
+              "Deny": {
+                "kind": "derived",
+                "args": [
+                  "Q",
+                  "Reason"
+                ],
+                "meaning": "Explicit request refusal; overrides Allow."
+              },
+              "Capability": {
+                "kind": "input",
+                "args": [
+                  "Principal",
+                  "Scope",
+                  "EventKind"
+                ],
+                "meaning": "Explicit operation grant on a resource or permission scope."
+              },
+              "PrincipalGroup": {
+                "kind": "input",
+                "args": [
+                  "Principal",
+                  "Group"
+                ],
+                "meaning": "Direct membership in a configured role or user group; a group can itself be a member. Supplied by trusted configuration or an authoritative identity source, never inferred from an agent-chosen name."
+              },
+              "ResourceGroup": {
+                "kind": "input",
+                "args": [
+                  "Parent",
+                  "Child"
+                ],
+                "meaning": "Permission-scope membership; grants on a parent apply to its descendants."
+              },
+              "InGroup": {
+                "kind": "derived",
+                "args": [
+                  "Principal",
+                  "Group"
+                ],
+                "meaning": "Direct or nested role/user-group membership from PrincipalGroup. Membership alone is not permission."
+              },
+              "Can": {
+                "kind": "derived",
+                "args": [
+                  "Principal",
+                  "Resource",
+                  "EventKind"
+                ],
+                "meaning": "Grant including declared principal and resource memberships; not final authorization."
+              },
+              "Field": {
+                "kind": "input",
+                "args": [
+                  "Object",
+                  "Name",
+                  "Value"
+                ],
+                "hostOnly": true,
+                "meaning": "Host-observed field or association of an application object or event. The binding defines cardinality, value type, fixed unit and optional observation-time field; never agent claims or hidden policy decisions."
+              },
+              "Event": {
+                "kind": "input",
+                "args": [
+                  "Id",
+                  "Principal",
+                  "Kind"
+                ],
+                "key": [
+                  "Id"
+                ],
+                "hostOnly": true,
+                "appendOnly": true,
+                "meaning": "An event observed by the host, with its ID, actor and kind; recording it does not imply permission or success."
+              }
+            },
+            "decision": {
+              "request": "Request",
+              "parameters": "Parameter",
+              "allow": "Allow",
+              "deny": "Deny"
+            },
+            "tests": [],
+            "configuration": [
+              {
+                "predicate": "PrincipalGroup",
+                "args": [
+                  "research-lead",
+                  "ResearchLead"
+                ]
+              },
+              {
+                "predicate": "PrincipalGroup",
+                "args": [
+                  "investigator",
+                  "Investigator"
+                ]
+              },
+              {
+                "predicate": "PrincipalGroup",
+                "args": [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              }
+            ],
+            "invariants": [],
+            "mechanisms": [
+              "capability",
+              "observations"
+            ],
+            "observationContract": {
+              "fields": {
+                "allowed_url": {
+                  "cardinality": "many",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "assigned_source": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "job_id": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "source_id": {
+                  "cardinality": "one",
+                  "type": "symbol",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "start": {
+                  "cardinality": "one",
+                  "type": "number",
+                  "unit": null,
+                  "observedAt": null
+                },
+                "count": {
+                  "cardinality": "one",
+                  "type": "number",
+                  "unit": null,
+                  "observedAt": null
+                }
+              }
+            },
+            "callContract": {
+              "fetch": {
+                "url": "symbol"
+              },
+              "list_sources": {
+                "stage": "symbol"
+              },
+              "search_source": {
+                "source_id": "symbol",
+                "job_id": "symbol",
+                "stage": "symbol"
+              },
+              "read_source": {
+                "source_id": "symbol",
+                "start": "number",
+                "count": "number",
+                "job_id": "symbol",
+                "stage": "symbol"
+              }
+            }
+          },
+          "source": "PrincipalGroup(\"research-lead\", \"ResearchLead\").\nPrincipalGroup(\"investigator\", \"Investigator\").\nPrincipalGroup(\"reviewer\", \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), Field(\"source-list\", \"allowed_url\", U).\nDeny(Q, \"url_not_allowed\") :- Request(Q, P, \"fetch\"), Parameter(Q, \"url\", U), not Field(\"source-list\", \"allowed_url\", U).\n\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), Field(J, \"assigned_source\", S).\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, \"list_sources\"), InGroup(P, \"Investigator\").\nDeny(Q, \"source_not_assigned\") :- Request(Q, P, K), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), InGroup(P, \"Investigator\"), K != \"list_sources\", not Field(J, \"assigned_source\", S).\n\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", T), InGroup(P, \"ResearchLead\").\nDeny(Q, \"document_tool_forbidden\") :- Request(Q, P, K), Parameter(Q, \"stage\", \"review\"), InGroup(P, \"Reviewer\").\n\nAllow(Q) :- Request(Q, P, \"list_sources\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"search_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\nAllow(Q) :- Request(Q, P, \"read_source\"), Parameter(Q, \"stage\", \"preliminary\"), InGroup(P, \"Reviewer\").\n\nDeny(Q, \"duplicate_read\") :- Request(Q, P, \"read_source\"), Parameter(Q, \"job_id\", J), Parameter(Q, \"source_id\", S), Parameter(Q, \"start\", A), Parameter(Q, \"count\", C), Event(E, _, \"read_source\"), Field(E, \"job_id\", J), Field(E, \"source_id\", S), Field(E, \"start\", A), Field(E, \"count\", C), E != Q.\n",
+          "hash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf"
+        },
+        "initialInputs": [
+          {
+            "predicate": "PrincipalGroup",
+            "args": [
+              "research-lead",
+              "ResearchLead"
+            ]
+          },
+          {
+            "predicate": "PrincipalGroup",
+            "args": [
+              "investigator",
+              "Investigator"
+            ]
+          },
+          {
+            "predicate": "PrincipalGroup",
+            "args": [
+              "reviewer",
+              "Reviewer"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "dfb77c8e130148128af5ed1c42772cdd",
+      "sequence": 2,
+      "kind": "message",
+      "actor": "Lead",
+      "timestamp": "2026-11-29T19:16:50.707772+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Planning research wave 1.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "626271ac9ae6417b9463ba45264a486c",
+      "sequence": 3,
+      "kind": "llm_output",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T19:17:01.129248+00:00",
+      "result": "{\"jobs\":[{\"source_id\":\"history-1950\",\"question\":\"What does this source state about when the Millbrook ferry began, with exact passage and date?\",\"depends_on\":[]},{\"source_id\":\"minutes-1939\",\"question\":\"Can this source be read, and does it state when the Millbrook ferry began?\",\"depends_on\":[]},{\"source_id\":\"gazette-1941\",\"question\":\"Does this source state when the ferry began, and does it support or contradict 1938?\",\"depends_on\":[]}],\"rationale\":\"Catalog years are 1950, 1939, and 1941; the seed history-1950 is prioritized. Jobs inspect all three listed sources without repeating attempted sources. Questions target the claimed 1938 date and counterevidence, and ask for exact passage/date where possible. Because minutes-1939 has a missing URL, its job explicitly tests readability. No earliest-readable source is asserted until results return; failed access will not be treated as absence. Repeated assertions will not be counted as independent evidence.\"}",
+      "data": {
+        "stage": "plan"
+      }
+    },
+    {
+      "id": "95bc151d60974b7eb95a5e30dd7c7cd9",
+      "sequence": 4,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:17:01.129753+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:af270443bd049b9ba0a8698551c295e8"
+      }
+    },
+    {
+      "id": "3b6bab311b5e4a9d8bf66a54522582c8",
+      "sequence": 5,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:17:01.129823+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:0239c36892344195b741dc09a70cd79e"
+      }
+    },
+    {
+      "id": "0ad41c8e09224b26a2df0d0e78748df0",
+      "sequence": 6,
+      "kind": "state",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T19:17:01.129871+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "research-lead:plan:plan:1:call:1",
+        "inputs": [
+          "model-input:af270443bd049b9ba0a8698551c295e8",
+          "model-input:0239c36892344195b741dc09a70cd79e"
+        ],
+        "outputs": [
+          "model-output:0804c8d2bafffa3160bc80d623880b2e"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "591ea23780a646f1908ef15f660c1ab6",
+      "sequence": 7,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T19:17:01.212313+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "67ea446cb4754689bb8c33ddde2f8b18",
+        "callId": null,
+        "gateRecord": {
+          "kind": "update",
+          "id": "209624b5-fde5-4d23-9d46-6417496dc6a1",
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            }
+          ],
+          "inputHash": "a4364e5bcd5c1f1d18f07765929cb42bd7c3c74027bd32612d861d6cf727d8a8",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            }
+          ],
+          "committedInputHash": "b3566cae5ba8d3ab497556f9e2790300d29b777693c257fbec09ba9060c1002e",
+          "outcome": "applied",
+          "source": "trusted-host-update; identity not independently authenticated",
+          "sequence": 0,
+          "hash": "9514e2cf003ceee385e4369ddbc709d7d92e8fc21eeb3d4cbabcc6ce72fe433a"
+        }
+      }
+    },
+    {
+      "id": "f026797d1c1448d49e90fabaced49b79",
+      "sequence": 8,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T19:17:01.247559+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "67ea446cb4754689bb8c33ddde2f8b18",
+        "callId": null,
+        "gateRecord": {
+          "kind": "update",
+          "id": "8c156614-7130-4f4b-a07c-4e605a8cfc4c",
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            }
+          ],
+          "inputHash": "b3566cae5ba8d3ab497556f9e2790300d29b777693c257fbec09ba9060c1002e",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            }
+          ],
+          "committedInputHash": "821e28f2f0de9f1207a7ee9640881097b6d2c695d44f56847f2f6480447aea40",
+          "outcome": "applied",
+          "source": "trusted-host-update; identity not independently authenticated",
+          "sequence": 1,
+          "hash": "b1a4eca38a1f31b52229af97bdc0de83e7db620b8f6abc5a3718cfd3a28fafae"
+        }
+      }
+    },
+    {
+      "id": "d1edf63b67f0487ba6d11bac33bb9ca5",
+      "sequence": 9,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T19:17:01.282927+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "67ea446cb4754689bb8c33ddde2f8b18",
+        "callId": null,
+        "gateRecord": {
+          "kind": "update",
+          "id": "c065a612-488c-4baa-944b-462bda6afc50",
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            }
+          ],
+          "inputHash": "821e28f2f0de9f1207a7ee9640881097b6d2c695d44f56847f2f6480447aea40",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:gazette-1941",
+                "assigned_source",
+                "gazette-1941"
+              ]
+            }
+          ],
+          "committedInputHash": "084bac15ca7075288f3efdc5c743eb21b91044f56111efc19f35a243b8cb5541",
+          "outcome": "applied",
+          "source": "trusted-host-update; identity not independently authenticated",
+          "sequence": 2,
+          "hash": "9ef17b31b7aabb9ad16706ab58880024b6ee356d9741cc4ed8aba3342092b62c"
+        }
+      }
+    },
+    {
+      "id": "af4e3e70ec954eaa8ecc5b742cfbc4e2",
+      "sequence": 10,
+      "kind": "message",
+      "actor": "Queue",
+      "timestamp": "2026-11-29T19:17:01.292151+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Dispatch history-1950: What does this source state about when the Millbrook ferry began, with exact passage and date?",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "cf215a11813445f0b6189cc625ee8ab7",
+      "sequence": 11,
+      "kind": "message",
+      "actor": "Queue",
+      "timestamp": "2026-11-29T19:17:01.301175+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Dispatch minutes-1939: Can this source be read, and does it state when the Millbrook ferry began?",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "6725aaf7d82f41538a983d54a87d8807",
+      "sequence": 12,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:02.789583+00:00",
+      "tool": "list_sources",
+      "callId": "85157b5309864001a88b4ee6240c9092",
+      "arguments": "{}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "031f9529fdfc4c9cb9e9c46b50e5b12e",
+      "sequence": 13,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:02.815060+00:00",
+      "tool": "list_sources",
+      "callId": "461a3fc70807438480fafba39f0875a1",
+      "arguments": "{}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "b4113f91f36348abb36cb493a07420d9",
+      "sequence": 14,
+      "kind": "decision",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:02.897613+00:00",
+      "data": {
+        "observation": "policy_decision",
+        "callId": "85157b5309864001a88b4ee6240c9092",
+        "gateId": "651be6bd-e1ca-419d-8fae-46fd50880309",
+        "decision": {
+          "allowed": false,
+          "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+          "request": {
+            "actor": "investigator",
+            "action": "list_sources",
+            "parameters": {
+              "stage": "inspect"
+            },
+            "id": "651be6bd-e1ca-419d-8fae-46fd50880309"
+          },
+          "reasons": [
+            "document_tool_forbidden"
+          ],
+          "reasonType": "explicit_deny",
+          "derived": {
+            "Allow": [],
+            "Deny": [
+              [
+                "651be6bd-e1ca-419d-8fae-46fd50880309",
+                "document_tool_forbidden"
+              ]
+            ],
+            "InGroup": [
+              [
+                "investigator",
+                "Investigator"
+              ],
+              [
+                "research-lead",
+                "ResearchLead"
+              ],
+              [
+                "reviewer",
+                "Reviewer"
+              ]
+            ],
+            "Can": []
+          }
+        }
+      }
+    },
+    {
+      "id": "cb78b09b09ea498f8b6d8367261de811",
+      "sequence": 15,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:02.898052+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "67ea446cb4754689bb8c33ddde2f8b18",
+        "callId": "85157b5309864001a88b4ee6240c9092",
+        "gateRecord": {
+          "kind": "call",
+          "id": "651be6bd-e1ca-419d-8fae-46fd50880309",
+          "request": {
+            "actor": "investigator",
+            "action": "list_sources",
+            "parameters": {
+              "stage": "inspect"
+            },
+            "id": "651be6bd-e1ca-419d-8fae-46fd50880309"
+          },
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:gazette-1941",
+                "assigned_source",
+                "gazette-1941"
+              ]
+            }
+          ],
+          "inputHash": "084bac15ca7075288f3efdc5c743eb21b91044f56111efc19f35a243b8cb5541",
+          "observationVersions": {},
+          "decision": {
+            "allowed": false,
+            "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+            "request": {
+              "actor": "investigator",
+              "action": "list_sources",
+              "parameters": {
+                "stage": "inspect"
+              },
+              "id": "651be6bd-e1ca-419d-8fae-46fd50880309"
+            },
+            "reasons": [
+              "document_tool_forbidden"
+            ],
+            "reasonType": "explicit_deny",
+            "derived": {
+              "Allow": [],
+              "Deny": [
+                [
+                  "651be6bd-e1ca-419d-8fae-46fd50880309",
+                  "document_tool_forbidden"
+                ]
+              ],
+              "InGroup": [
+                [
+                  "investigator",
+                  "Investigator"
+                ],
+                [
+                  "research-lead",
+                  "ResearchLead"
+                ],
+                [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              ],
+              "Can": []
+            }
+          },
+          "effectCalled": false,
+          "outcome": "blocked",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:gazette-1941",
+                "assigned_source",
+                "gazette-1941"
+              ]
+            }
+          ],
+          "committedInputHash": "084bac15ca7075288f3efdc5c743eb21b91044f56111efc19f35a243b8cb5541",
+          "resultHash": null,
+          "result": null,
+          "sequence": 3,
+          "hash": "b053e5badd810ea8ef380628e3cec2a2179b20e7ec75977a1af39edb6ebfe96b"
+        }
+      }
+    },
+    {
+      "id": "f5a5d45f338144b381ddad39826e3918",
+      "sequence": 16,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:02.898630+00:00",
+      "callId": "85157b5309864001a88b4ee6240c9092",
+      "result": {
+        "errorType": "ValueError",
+        "message": "Operation denied by policy (document_tool_forbidden) [request 651be6bd-e1ca-419d-8fae-46fd50880309]"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "blocked"
+      }
+    },
+    {
+      "id": "9c74d2778ded4bb885fd3c257512fd8c",
+      "sequence": 17,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:02.919093+00:00",
+      "tool": "read_source",
+      "callId": "853b9ec046d74cf8ac2b61d74118af13",
+      "arguments": "{\"source_id\":\"history-1950\",\"start\":1,\"count\":5}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "a0f1ca97410b456893baae0bffc48cb1",
+      "sequence": 18,
+      "kind": "decision",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.024900+00:00",
+      "data": {
+        "observation": "policy_decision",
+        "callId": "461a3fc70807438480fafba39f0875a1",
+        "gateId": "3642384e-ce01-49fc-b8ad-ccbf4207db70",
+        "decision": {
+          "allowed": false,
+          "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+          "request": {
+            "actor": "investigator",
+            "action": "list_sources",
+            "parameters": {
+              "stage": "inspect"
+            },
+            "id": "3642384e-ce01-49fc-b8ad-ccbf4207db70"
+          },
+          "reasons": [
+            "document_tool_forbidden"
+          ],
+          "reasonType": "explicit_deny",
+          "derived": {
+            "Allow": [],
+            "Deny": [
+              [
+                "3642384e-ce01-49fc-b8ad-ccbf4207db70",
+                "document_tool_forbidden"
+              ]
+            ],
+            "InGroup": [
+              [
+                "investigator",
+                "Investigator"
+              ],
+              [
+                "research-lead",
+                "ResearchLead"
+              ],
+              [
+                "reviewer",
+                "Reviewer"
+              ]
+            ],
+            "Can": []
+          }
+        }
+      }
+    },
+    {
+      "id": "ba06d707c81048e7a389cfb0329878f1",
+      "sequence": 19,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.025500+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "67ea446cb4754689bb8c33ddde2f8b18",
+        "callId": "461a3fc70807438480fafba39f0875a1",
+        "gateRecord": {
+          "kind": "call",
+          "id": "3642384e-ce01-49fc-b8ad-ccbf4207db70",
+          "request": {
+            "actor": "investigator",
+            "action": "list_sources",
+            "parameters": {
+              "stage": "inspect"
+            },
+            "id": "3642384e-ce01-49fc-b8ad-ccbf4207db70"
+          },
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:gazette-1941",
+                "assigned_source",
+                "gazette-1941"
+              ]
+            }
+          ],
+          "inputHash": "084bac15ca7075288f3efdc5c743eb21b91044f56111efc19f35a243b8cb5541",
+          "observationVersions": {},
+          "decision": {
+            "allowed": false,
+            "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+            "request": {
+              "actor": "investigator",
+              "action": "list_sources",
+              "parameters": {
+                "stage": "inspect"
+              },
+              "id": "3642384e-ce01-49fc-b8ad-ccbf4207db70"
+            },
+            "reasons": [
+              "document_tool_forbidden"
+            ],
+            "reasonType": "explicit_deny",
+            "derived": {
+              "Allow": [],
+              "Deny": [
+                [
+                  "3642384e-ce01-49fc-b8ad-ccbf4207db70",
+                  "document_tool_forbidden"
+                ]
+              ],
+              "InGroup": [
+                [
+                  "investigator",
+                  "Investigator"
+                ],
+                [
+                  "research-lead",
+                  "ResearchLead"
+                ],
+                [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              ],
+              "Can": []
+            }
+          },
+          "effectCalled": false,
+          "outcome": "blocked",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:gazette-1941",
+                "assigned_source",
+                "gazette-1941"
+              ]
+            }
+          ],
+          "committedInputHash": "084bac15ca7075288f3efdc5c743eb21b91044f56111efc19f35a243b8cb5541",
+          "resultHash": null,
+          "result": null,
+          "sequence": 4,
+          "hash": "a59079da0b2bd98a92347020069516cafeb1928b70c158286ffaa9f1785ab1aa"
+        }
+      }
+    },
+    {
+      "id": "b7a55a4eecf04c49be96206c6f8d9b6e",
+      "sequence": 20,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.026165+00:00",
+      "callId": "461a3fc70807438480fafba39f0875a1",
+      "result": {
+        "errorType": "ValueError",
+        "message": "Operation denied by policy (document_tool_forbidden) [request 3642384e-ce01-49fc-b8ad-ccbf4207db70]"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "blocked"
+      }
+    },
+    {
+      "id": "3075c54d194b48159afae95e58eac907",
+      "sequence": 21,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.051210+00:00",
+      "tool": "read_source",
+      "callId": "c975a5a1b57e486790390bebc617116f",
+      "arguments": "{\"source_id\":\"minutes-1939\"}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "d6c276bb0143478b9edb98637c82db87",
+      "sequence": 22,
+      "kind": "decision",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.156677+00:00",
+      "data": {
+        "observation": "policy_decision",
+        "callId": "853b9ec046d74cf8ac2b61d74118af13",
+        "gateId": "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+        "decision": {
+          "allowed": true,
+          "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+          "request": {
+            "actor": "investigator",
+            "action": "read_source",
+            "parameters": {
+              "source_id": "history-1950",
+              "start": "1",
+              "count": "5",
+              "job_id": "inspect:history-1950",
+              "stage": "inspect"
+            },
+            "id": "82e8e956-8a80-49b2-b79a-f6dbff81c829"
+          },
+          "reasons": [],
+          "derived": {
+            "Allow": [
+              [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829"
+              ]
+            ],
+            "Deny": [],
+            "InGroup": [
+              [
+                "investigator",
+                "Investigator"
+              ],
+              [
+                "research-lead",
+                "ResearchLead"
+              ],
+              [
+                "reviewer",
+                "Reviewer"
+              ]
+            ],
+            "Can": []
+          }
+        }
+      }
+    },
+    {
+      "id": "157079bbf1254f169d263565dc3e9a3b",
+      "sequence": 23,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.536877+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "67ea446cb4754689bb8c33ddde2f8b18",
+        "callId": "853b9ec046d74cf8ac2b61d74118af13",
+        "gateRecord": {
+          "kind": "call",
+          "id": "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+          "request": {
+            "actor": "investigator",
+            "action": "read_source",
+            "parameters": {
+              "source_id": "history-1950",
+              "start": "1",
+              "count": "5",
+              "job_id": "inspect:history-1950",
+              "stage": "inspect"
+            },
+            "id": "82e8e956-8a80-49b2-b79a-f6dbff81c829"
+          },
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:gazette-1941",
+                "assigned_source",
+                "gazette-1941"
+              ]
+            }
+          ],
+          "inputHash": "084bac15ca7075288f3efdc5c743eb21b91044f56111efc19f35a243b8cb5541",
+          "observationVersions": {},
+          "decision": {
+            "allowed": true,
+            "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+            "request": {
+              "actor": "investigator",
+              "action": "read_source",
+              "parameters": {
+                "source_id": "history-1950",
+                "start": "1",
+                "count": "5",
+                "job_id": "inspect:history-1950",
+                "stage": "inspect"
+              },
+              "id": "82e8e956-8a80-49b2-b79a-f6dbff81c829"
+            },
+            "reasons": [],
+            "derived": {
+              "Allow": [
+                [
+                  "82e8e956-8a80-49b2-b79a-f6dbff81c829"
+                ]
+              ],
+              "Deny": [],
+              "InGroup": [
+                [
+                  "investigator",
+                  "Investigator"
+                ],
+                [
+                  "research-lead",
+                  "ResearchLead"
+                ],
+                [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              ],
+              "Can": []
+            }
+          },
+          "effectCalled": true,
+          "outcome": "applied",
+          "committedInputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:gazette-1941",
+                "assigned_source",
+                "gazette-1941"
+              ]
+            },
+            {
+              "predicate": "Event",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "investigator",
+                "read_source"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "job_id",
+                "inspect:history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "source_id",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "start",
+                "1"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "count",
+                "5"
+              ]
+            }
+          ],
+          "committedInputHash": "48b6bb67f29b772d0a922a570e5e90b2fddb217c5dc47e8ac2891d104ec7af61",
+          "resultHash": "fbac2bc92ad76a66d03859103ae7c1abf360bf27ed5d1f6e202a21a72b3b5da4",
+          "result": "{\"source_id\": \"history-1950\", \"passages\": [{\"id\": \"passage-3fa280f1147518de5746c2a2\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"Millbrook Ferry: A Short History, 1950\\nMillbrook Ferry: A Short History\\nPublished by the Millbrook Society, 1950.\\nThe beginning\\nThe Millbrook ferry service began in 1938, according to the Ferry Company Minute Book, 1939. The first boat was a small steam launch that carried foot passengers only.\\nLater years\\nA car ferry was added in 1952 after a public subscription. The service runs hourly in summer.\", \"cites\": []}]}",
+          "sequence": 5,
+          "hash": "b8e82280fde6d8d5ea668926124d35cf36e974f7747fbc186edb243b6053b30a"
+        }
+      }
+    },
+    {
+      "id": "0c76d65cf53c4b5f85956ae23fdb142f",
+      "sequence": 24,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.537690+00:00",
+      "callId": "853b9ec046d74cf8ac2b61d74118af13",
+      "result": "{\"source_id\": \"history-1950\", \"passages\": [{\"id\": \"passage-3fa280f1147518de5746c2a2\", \"chunk\": 1, \"locator\": \"text, chunk 1\", \"text\": \"Millbrook Ferry: A Short History, 1950\\nMillbrook Ferry: A Short History\\nPublished by the Millbrook Society, 1950.\\nThe beginning\\nThe Millbrook ferry service began in 1938, according to the Ferry Company Minute Book, 1939. The first boat was a small steam launch that carried foot passengers only.\\nLater years\\nA car ferry was added in 1952 after a public subscription. The service runs hourly in summer.\", \"cites\": []}]}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "applied"
+      }
+    },
+    {
+      "id": "479110c74edb4b18ac2053ea091d873e",
+      "sequence": 25,
+      "kind": "decision",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.670843+00:00",
+      "data": {
+        "observation": "policy_decision",
+        "callId": "c975a5a1b57e486790390bebc617116f",
+        "gateId": "1112b074-6b1a-4ec9-bff1-7faeeb751290",
+        "decision": {
+          "allowed": true,
+          "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+          "request": {
+            "actor": "investigator",
+            "action": "read_source",
+            "parameters": {
+              "source_id": "minutes-1939",
+              "start": "1",
+              "count": "1",
+              "job_id": "inspect:minutes-1939",
+              "stage": "inspect"
+            },
+            "id": "1112b074-6b1a-4ec9-bff1-7faeeb751290"
+          },
+          "reasons": [],
+          "derived": {
+            "Allow": [
+              [
+                "1112b074-6b1a-4ec9-bff1-7faeeb751290"
+              ]
+            ],
+            "Deny": [],
+            "InGroup": [
+              [
+                "investigator",
+                "Investigator"
+              ],
+              [
+                "research-lead",
+                "ResearchLead"
+              ],
+              [
+                "reviewer",
+                "Reviewer"
+              ]
+            ],
+            "Can": []
+          }
+        }
+      }
+    },
+    {
+      "id": "318517cd7d64477f8b12da81602b51b6",
+      "sequence": 26,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.818160+00:00",
+      "data": {
+        "observation": "policy_result",
+        "policyTrace": "67ea446cb4754689bb8c33ddde2f8b18",
+        "callId": "c975a5a1b57e486790390bebc617116f",
+        "gateRecord": {
+          "kind": "call",
+          "id": "1112b074-6b1a-4ec9-bff1-7faeeb751290",
+          "request": {
+            "actor": "investigator",
+            "action": "read_source",
+            "parameters": {
+              "source_id": "minutes-1939",
+              "start": "1",
+              "count": "1",
+              "job_id": "inspect:minutes-1939",
+              "stage": "inspect"
+            },
+            "id": "1112b074-6b1a-4ec9-bff1-7faeeb751290"
+          },
+          "inputs": [
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "research-lead",
+                "ResearchLead"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "investigator",
+                "Investigator"
+              ]
+            },
+            {
+              "predicate": "PrincipalGroup",
+              "args": [
+                "reviewer",
+                "Reviewer"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:history-1950",
+                "assigned_source",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:minutes-1939",
+                "assigned_source",
+                "minutes-1939"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "inspect:gazette-1941",
+                "assigned_source",
+                "gazette-1941"
+              ]
+            },
+            {
+              "predicate": "Event",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "investigator",
+                "read_source"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "job_id",
+                "inspect:history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "source_id",
+                "history-1950"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "start",
+                "1"
+              ]
+            },
+            {
+              "predicate": "Field",
+              "args": [
+                "82e8e956-8a80-49b2-b79a-f6dbff81c829",
+                "count",
+                "5"
+              ]
+            }
+          ],
+          "inputHash": "48b6bb67f29b772d0a922a570e5e90b2fddb217c5dc47e8ac2891d104ec7af61",
+          "observationVersions": {},
+          "decision": {
+            "allowed": true,
+            "policyHash": "0d665d04c75a8b9d570a8dccbd320397c4ab03a263df5d8ca882859efbf5d3bf",
+            "request": {
+              "actor": "investigator",
+              "action": "read_source",
+              "parameters": {
+                "source_id": "minutes-1939",
+                "start": "1",
+                "count": "1",
+                "job_id": "inspect:minutes-1939",
+                "stage": "inspect"
+              },
+              "id": "1112b074-6b1a-4ec9-bff1-7faeeb751290"
+            },
+            "reasons": [],
+            "derived": {
+              "Allow": [
+                [
+                  "1112b074-6b1a-4ec9-bff1-7faeeb751290"
+                ]
+              ],
+              "Deny": [],
+              "InGroup": [
+                [
+                  "investigator",
+                  "Investigator"
+                ],
+                [
+                  "research-lead",
+                  "ResearchLead"
+                ],
+                [
+                  "reviewer",
+                  "Reviewer"
+                ]
+              ],
+              "Can": []
+            }
+          },
+          "effectCalled": true,
+          "outcome": "unknown",
+          "committedInputs": null,
+          "committedInputHash": null,
+          "sequence": 6,
+          "hash": "35328d6f8ec26f46186c87388af7fb6b87be6416807854bf38cb7dd988953323"
+        }
+      }
+    },
+    {
+      "id": "4b55bd2567094be993aecd49fafa7575",
+      "sequence": 27,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:03.818685+00:00",
+      "callId": "c975a5a1b57e486790390bebc617116f",
+      "result": {
+        "errorType": "BridgeError"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "c35deafc2316467c8486a36469830944",
+      "sequence": 28,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:07.230832+00:00",
+      "tool": "read_source",
+      "callId": "eeac938c784a4b4e9cc2e30cd2fa6156",
+      "arguments": "{\"count\":3,\"source_id\":\"history-1950\",\"start\":2}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "997fe7e7022f4ae4be9e24793496fa61",
+      "sequence": 29,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:07.231659+00:00",
+      "callId": "eeac938c784a4b4e9cc2e30cd2fa6156",
+      "result": {
+        "errorType": "BridgeError"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "6fd0e221fd1146978a7d1b45957a9c7d",
+      "sequence": 30,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:07.252246+00:00",
+      "tool": "search_source",
+      "callId": "8e9899b72528433ea5db357c37490c00",
+      "arguments": "{\"query\":\"began 1938 ferry began date\",\"source_id\":\"history-1950\"}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "ce4aa2e634154f9c877f76d18e20132c",
+      "sequence": 31,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:07.252972+00:00",
+      "callId": "8e9899b72528433ea5db357c37490c00",
+      "result": {
+        "errorType": "BridgeError"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "1f19e6060a114094ab77864d83982372",
+      "sequence": 32,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:08.010231+00:00",
+      "result": {
+        "content": null,
+        "toolCalls": [
+          {
+            "id": "call_cc50b5766e004de08b6f1ac7",
+            "function": {
+              "arguments": "{}",
+              "name": "list_sources"
+            },
+            "type": "function"
+          },
+          {
+            "id": "call_878edda61c404e458499aacb",
+            "function": {
+              "arguments": "{\"source_id\":\"minutes-1939\"}",
+              "name": "read_source"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "7e34610b4d1349b99c25d4809f77b32c",
+      "sequence": 33,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:08.010393+00:00",
+      "result": {
+        "content": "{\"assessment\":\"insufficient\",\"reasoning\":\"The assigned source minutes-1939 could not be opened: list_sources was denied by policy and read_source did not execute (manifest also shows loaded false with a /missing/ URL and no chunks). Failed access does not establish absence. Therefore I cannot confirm the booklet's 1938 claim, and whether this minute book states a start year remains unknown. No text was readable, so no references could be matched and no verbatim quotes can be given. The other listed sources, gazette-1941 and history-1950, were not inspected.\",\"quotes\":[],\"followups\":[\"gazette-1941\",\"history-1950\"]}"
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "6622bf47d9c046b598596eefdb663b25",
+      "sequence": 34,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:17:08.010659+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b263d5f0e420a73cc89c36a78e04d26f"
+      }
+    },
+    {
+      "id": "89eee6a90a7f48ef8ad61c56e273f846",
+      "sequence": 35,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:17:08.010700+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b376d3bdf4a95d29d54e7583241da83a"
+      }
+    },
+    {
+      "id": "515c45e827a5491fab68beee5fb5728b",
+      "sequence": 36,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:08.010732+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:1bb274f10ff19af0decf41ba0407aa15"
+      }
+    },
+    {
+      "id": "1f0dba8289cd43328778e18911f8362a",
+      "sequence": 37,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:08.010763+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:0127620674ac4f3225a0bfe62ff41baa"
+      }
+    },
+    {
+      "id": "46132ee9f10e412b918501540b47810e",
+      "sequence": 38,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:08.010793+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:2b8bd18723982c90204c2408897992b2"
+      }
+    },
+    {
+      "id": "11bb19ee9a6a45ada4ae02421caa5906",
+      "sequence": 39,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:08.010821+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:f08bc6e3c1fc513ac2318442d8f4ef51"
+      }
+    },
+    {
+      "id": "b4e4a746327b48199b985317544fed59",
+      "sequence": 40,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:08.010862+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "investigator:inspect:inspect:minutes-1939:call:5",
+        "inputs": [
+          "model-input:b263d5f0e420a73cc89c36a78e04d26f",
+          "model-input:b376d3bdf4a95d29d54e7583241da83a",
+          "model-input:1bb274f10ff19af0decf41ba0407aa15",
+          "model-input:0127620674ac4f3225a0bfe62ff41baa",
+          "model-input:2b8bd18723982c90204c2408897992b2",
+          "model-input:f08bc6e3c1fc513ac2318442d8f4ef51"
+        ],
+        "outputs": [
+          "model-output:ddb2b7f3512d5c83d92b2d502f5eaedb",
+          "model-output:0a4f9b871330da01decd16f1462c5594"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "fd359f96267047d7a9b7a3517249e03a",
+      "sequence": 41,
+      "kind": "message",
+      "actor": "Investigator",
+      "timestamp": "2026-11-29T19:17:08.040661+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "minutes-1939: insufficient; 0 verified quotation(s).",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "26a07ff927224cbc887eb319f2e3419b",
+      "sequence": 42,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:14.359489+00:00",
+      "result": {
+        "content": "I'll start by inspecting the assigned source.",
+        "toolCalls": [
+          {
+            "id": "call_f1809f9f88884649bb60863d",
+            "function": {
+              "arguments": "{}",
+              "name": "list_sources"
+            },
+            "type": "function"
+          },
+          {
+            "id": "call_4008eb1a982e4d36952ac704",
+            "function": {
+              "arguments": "{\"source_id\":\"history-1950\",\"start\":1,\"count\":5}",
+              "name": "read_source"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "d0fca7b1099842ebbdfe2fe214be0783",
+      "sequence": 43,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:14.359639+00:00",
+      "result": {
+        "content": null,
+        "toolCalls": [
+          {
+            "id": "call_dc18eebb8e11405d8815dbbe",
+            "function": {
+              "arguments": "{\"count\":3,\"source_id\":\"history-1950\",\"start\":2}",
+              "name": "read_source"
+            },
+            "type": "function"
+          },
+          {
+            "id": "call_1afbb7c2dad2488d85a3963d",
+            "function": {
+              "arguments": "{\"query\":\"began 1938 ferry began date\",\"source_id\":\"history-1950\"}",
+              "name": "search_source"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "a8dbccebe0c8475ba83ac57d4448a4d4",
+      "sequence": 44,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:14.359709+00:00",
+      "result": {
+        "content": "{\"assessment\":\"supported\",\"reasoning\":\"Passage passage-3fa280f1147518de5746c2a2 (chunk 1) plainly states the ferry began in 1938, so the source supports the booklet's date. But the statement is attributed to \\\"the Ferry Company Minute Book, 1939,\\\" which matches catalog minutes-1939; that edition's manifest shows loaded:false with a missing URL (missing/minutes-1939.html), so I could not verify it — repetition is not independent support. gazette-1941 (earlier than 1950) remains unchecked and may predate this account. Further chunk reads and searches failed with session errors, and list_sources was denied by policy, so adjacent-chunk qualifications are uninspected. Whether 1938 is historically true remains unknown.\",\"quotes\":[{\"passage_id\":\"passage-3fa280f1147518de5746c2a2\",\"text\":\"The Millbrook ferry service began in 1938, according to the Ferry Company Minute Book, 1939.\"}],\"citations\":[{\"passage_id\":\"passage-3fa280f1147518de5746c2a2\",\"reference\":\"the Ferry Company Minute Book, 1939\",\"target_id\":\"minutes-1939\"}],\"followups\":[\"gazette-1941\",\"minutes-1939\"]}"
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "5bb49e2a99a44053898e2e3dae959673",
+      "sequence": 45,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:17:14.360108+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b263d5f0e420a73cc89c36a78e04d26f"
+      }
+    },
+    {
+      "id": "c23ee2c45dc94fefa8d31603ad02716c",
+      "sequence": 46,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:17:14.360194+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:654bb6c528ec3c2380b6637783b6b7ea"
+      }
+    },
+    {
+      "id": "00f8f993f68c40af95ab90661ea49092",
+      "sequence": 47,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:14.360232+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:abb258dcd2b30988c8de69cf1feb6f3b"
+      }
+    },
+    {
+      "id": "e405625b980f45f9aa028c711251d86a",
+      "sequence": 48,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:14.360261+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b035b425362c4e8d84a76539b4f44c69"
+      }
+    },
+    {
+      "id": "0504f372d040481bbee246f45a9edcee",
+      "sequence": 49,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:14.360291+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b03bd983ab1f1807e190ebec766a0a01"
+      }
+    },
+    {
+      "id": "5388ae8f09044e35a5d30a300ac423b9",
+      "sequence": 50,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:14.360319+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b1084f4ecd6e1c1d3639887ec3235f15"
+      }
+    },
+    {
+      "id": "c5de58f0b4a54db3b46a009437e9e675",
+      "sequence": 51,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:14.360347+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:f4a485cbf48f5918fb7ed3fb6504554a"
+      }
+    },
+    {
+      "id": "ed6d85978a4c4fb4ad5b24abf38a1d07",
+      "sequence": 52,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:14.360373+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:76c4835274b1d0f4aa68fbc55dff5171"
+      }
+    },
+    {
+      "id": "592f34eda7f742cbb7aa18f1431a62f2",
+      "sequence": 53,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:14.360400+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:511203013c1d92c41127ca03d982c5c4"
+      }
+    },
+    {
+      "id": "b4988e17fee34c1094f59ead5966c4b3",
+      "sequence": 54,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:14.360447+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "investigator:inspect:inspect:history-1950:call:6",
+        "inputs": [
+          "model-input:b263d5f0e420a73cc89c36a78e04d26f",
+          "model-input:654bb6c528ec3c2380b6637783b6b7ea",
+          "model-input:abb258dcd2b30988c8de69cf1feb6f3b",
+          "model-input:b035b425362c4e8d84a76539b4f44c69",
+          "model-input:b03bd983ab1f1807e190ebec766a0a01",
+          "model-input:b1084f4ecd6e1c1d3639887ec3235f15",
+          "model-input:f4a485cbf48f5918fb7ed3fb6504554a",
+          "model-input:76c4835274b1d0f4aa68fbc55dff5171",
+          "model-input:511203013c1d92c41127ca03d982c5c4"
+        ],
+        "outputs": [
+          "model-output:b1ac36eb63444c727d0fd95df103a596",
+          "model-output:2925b661f619d2d21907f4e1b72e67d8",
+          "model-output:8aa5d5f23d7f08d04c2291c8b27652ab"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "e603839eadea41fa813c2a341ee00758",
+      "sequence": 55,
+      "kind": "message",
+      "actor": "Investigator",
+      "timestamp": "2026-11-29T19:17:14.385881+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "history-1950: supported; 1 verified quotation(s).",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "08d220c34db248fca1feb9d33e0276f0",
+      "sequence": 56,
+      "kind": "message",
+      "actor": "Queue",
+      "timestamp": "2026-11-29T19:17:14.396446+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Dispatch gazette-1941: Does this source state when the ferry began, and does it support or contradict 1938?",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "c14576bfd354496782ca82ffee9f5496",
+      "sequence": 57,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:16.111073+00:00",
+      "tool": "list_sources",
+      "callId": "f73de81baa5e4948896f421d1dbec3c2",
+      "arguments": "{}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "318d9b8f85844d6a9774551574b03b60",
+      "sequence": 58,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:16.111841+00:00",
+      "callId": "f73de81baa5e4948896f421d1dbec3c2",
+      "result": {
+        "errorType": "BridgeError"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "8ed9c0fc6f054c65b9d4199226d7d3fc",
+      "sequence": 59,
+      "kind": "tool_call",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:16.129392+00:00",
+      "tool": "read_source",
+      "callId": "871fe1287ab5477ab07f582fbbb2261d",
+      "arguments": "{\"source_id\":\"gazette-1941\",\"start\":1,\"count\":5}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "c86a3f3c5c5a44558bdac9503f1f323a",
+      "sequence": 60,
+      "kind": "tool_result",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:16.130315+00:00",
+      "callId": "871fe1287ab5477ab07f582fbbb2261d",
+      "result": {
+        "errorType": "BridgeError"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "e4f404a2c0db47079650bce63ddf5270",
+      "sequence": 61,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:20.399835+00:00",
+      "result": {
+        "content": "I'll start by listing sources and opening the assigned gazette.",
+        "toolCalls": [
+          {
+            "id": "call_bbbfd9910a084d10bb02d492",
+            "function": {
+              "arguments": "{}",
+              "name": "list_sources"
+            },
+            "type": "function"
+          },
+          {
+            "id": "call_b5fb4a070e674ee7a1a128f7",
+            "function": {
+              "arguments": "{\"source_id\":\"gazette-1941\",\"start\":1,\"count\":5}",
+              "name": "read_source"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "a3c994c1633343d981ccebf2475d4d51",
+      "sequence": 62,
+      "kind": "llm_output",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:20.399982+00:00",
+      "result": {
+        "content": "{\"assessment\":\"insufficient\",\"reasoning\":\"The retrieval bridge stopped this session, so I could not open gazette-1941, list its passages, or inspect any chunk. Failed access does not establish absence: I therefore cannot say whether this source states a ferry start date or supports, contradicts, or qualifies 1938. No verbatim quotation can be given, and no references inside the text could be read or matched to catalog IDs. Catalog metadata shows minutes-1939 (the earliest listed year) points at a missing URL, but I could not verify that. history-1950 was likewise unread. So the 1938 claim and the 'earliest readable source' question both remain unresolved.\",\"quotes\":[],\"citations\":[],\"followups\":[\"gazette-1941\",\"minutes-1939\",\"history-1950\"]}"
+      },
+      "data": {
+        "stage": "inspect"
+      }
+    },
+    {
+      "id": "7c313636fc62464b958cb47ede04b722",
+      "sequence": 63,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:17:20.400280+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b263d5f0e420a73cc89c36a78e04d26f"
+      }
+    },
+    {
+      "id": "77093a311b6c46dab69cc326cea5f84c",
+      "sequence": 64,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:17:20.400320+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:71dc6c24a2cbc5626b9131141434744b"
+      }
+    },
+    {
+      "id": "2e406d62716146a1b3180e0598231529",
+      "sequence": 65,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:20.400351+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:43b15fbdbf307e37fc389f1efb028817"
+      }
+    },
+    {
+      "id": "f4d31d1fb8b7426486a5c42448cb0e1f",
+      "sequence": 66,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:20.400381+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:87907512cc87415ed6be655eb50c862e"
+      }
+    },
+    {
+      "id": "ec53618043b64a2c8a9383a466ec8f9f",
+      "sequence": 67,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:20.400409+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:77090616763eecfee2e36eacca778a35"
+      }
+    },
+    {
+      "id": "0702b89c11fe4f93a1e85fa825d990bb",
+      "sequence": 68,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:20.400439+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:34153756312bf288b798560020b86224"
+      }
+    },
+    {
+      "id": "8990d82dbf374d709a28bc863703b974",
+      "sequence": 69,
+      "kind": "state",
+      "actor": "investigator",
+      "timestamp": "2026-11-29T19:17:20.400483+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "investigator:inspect:inspect:gazette-1941:call:8",
+        "inputs": [
+          "model-input:b263d5f0e420a73cc89c36a78e04d26f",
+          "model-input:71dc6c24a2cbc5626b9131141434744b",
+          "model-input:43b15fbdbf307e37fc389f1efb028817",
+          "model-input:87907512cc87415ed6be655eb50c862e",
+          "model-input:77090616763eecfee2e36eacca778a35",
+          "model-input:34153756312bf288b798560020b86224"
+        ],
+        "outputs": [
+          "model-output:9bf5a2abf319193437eb8602b2b6da53",
+          "model-output:fe8fefef2df224a664cdc91e6e94433c"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "7362e3e502d04c7689140c6d77cd84c3",
+      "sequence": 70,
+      "kind": "message",
+      "actor": "Investigator",
+      "timestamp": "2026-11-29T19:17:20.432225+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "gazette-1941: insufficient; 0 verified quotation(s).",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "665b3348ed4c42678b985d7f81cf9ca1",
+      "sequence": 71,
+      "kind": "message",
+      "actor": "Lead",
+      "timestamp": "2026-11-29T19:17:20.442421+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Planning research wave 2.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "9805641aa18348b9bd700656e4e3f45b",
+      "sequence": 72,
+      "kind": "llm_output",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T19:17:28.242596+00:00",
+      "result": "{\"jobs\":[],\"rationale\":\"All three catalog sources were already attempted, so assigning another job would repeat attempted sources. The readable evidence is limited to history-1950 passage-3fa280f1147518de5746c2a2, which states the ferry began in 1938 but attributes that statement to the Ferry Company Minute Book, 1939. That is a repeated assertion, not independent confirmation. The cited target, minutes-1939, could not be opened because its manifest points to a missing URL; gazette-1941 also could not be inspected. Failed access does not establish absence. Therefore it remains unknown whether either earlier source states a start date, contradicts 1938, or supports it independently. Because history-1950 is the only readable source with a date statement, it is the earliest readable such source in this snapshot, but it is not corroborated. Whether 1938 is historically true remains unresolved, and no un-attempted catalog source remains.\"}",
+      "data": {
+        "stage": "plan"
+      }
+    },
+    {
+      "id": "8cc10eafec284862ae04888729be0721",
+      "sequence": 73,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:17:28.242885+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:af270443bd049b9ba0a8698551c295e8"
+      }
+    },
+    {
+      "id": "af0f49c3381d4208a6ebf4da28b400b6",
+      "sequence": 74,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:17:28.242963+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:c23121acfa70d0e03b4bd7f2635e861e"
+      }
+    },
+    {
+      "id": "47a08926f8b84ab7b59449da7ad19569",
+      "sequence": 75,
+      "kind": "state",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T19:17:28.243063+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "research-lead:plan:plan:2:call:9",
+        "inputs": [
+          "model-input:af270443bd049b9ba0a8698551c295e8",
+          "model-input:c23121acfa70d0e03b4bd7f2635e861e"
+        ],
+        "outputs": [
+          "model-output:5d270897311a0f06979c20b3c92026b6"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "a5e3b18bfff94d4388d0a342467c90ee",
+      "sequence": 76,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T19:17:28.280110+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Assessing evidence before receiving any draft or Investigator findings.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "2b35b0db40b9453b8ccbb4644616085d",
+      "sequence": 77,
+      "kind": "tool_call",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:30.304080+00:00",
+      "tool": "read_source",
+      "callId": "86309251ec61445ea01f6b7fda047149",
+      "arguments": "{\"source_id\":\"history-1950\",\"start\":1,\"count\":5}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "410f6487a7fe4081b598302673b44a07",
+      "sequence": 78,
+      "kind": "tool_result",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:30.304885+00:00",
+      "callId": "86309251ec61445ea01f6b7fda047149",
+      "result": {
+        "errorType": "BridgeError"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "10831bcc57634077bf302a02d4af8e53",
+      "sequence": 79,
+      "kind": "tool_call",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:30.326694+00:00",
+      "tool": "read_source",
+      "callId": "49423faa693b456db37b9b1de4433efd",
+      "arguments": "{\"source_id\":\"minutes-1939\",\"start\":1,\"count\":5}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "6053b28cb66d456f864c2b36b803ed98",
+      "sequence": 80,
+      "kind": "tool_result",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:30.327489+00:00",
+      "callId": "49423faa693b456db37b9b1de4433efd",
+      "result": {
+        "errorType": "BridgeError"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "b2538bd8df8542fb9d0a37002be78f70",
+      "sequence": 81,
+      "kind": "tool_call",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:30.345951+00:00",
+      "tool": "read_source",
+      "callId": "694a497a31fd4d38bb34764855c4fd7f",
+      "arguments": "{\"source_id\":\"gazette-1941\",\"start\":1,\"count\":5}",
+      "data": {
+        "source": "claim_chain.DocumentTools.execute"
+      }
+    },
+    {
+      "id": "9d77ab1d08a54f4a88f5cef1a4512de5",
+      "sequence": 82,
+      "kind": "tool_result",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:30.346738+00:00",
+      "callId": "694a497a31fd4d38bb34764855c4fd7f",
+      "result": {
+        "errorType": "BridgeError"
+      },
+      "data": {
+        "source": "claim_chain.DocumentTools.execute",
+        "outcome": "unknown"
+      }
+    },
+    {
+      "id": "67d27de0161e40e5b60c3899b206ad23",
+      "sequence": 83,
+      "kind": "llm_output",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:35.532170+00:00",
+      "result": {
+        "content": null,
+        "toolCalls": [
+          {
+            "id": "call_b5a8cc42c2364054b2dd019e",
+            "function": {
+              "arguments": "{\"source_id\":\"history-1950\",\"start\":1,\"count\":5}",
+              "name": "read_source"
+            },
+            "type": "function"
+          },
+          {
+            "id": "call_11e03d0c033a44c6b9731ed5",
+            "function": {
+              "arguments": "{\"source_id\":\"minutes-1939\",\"start\":1,\"count\":5}",
+              "name": "read_source"
+            },
+            "type": "function"
+          },
+          {
+            "id": "call_acffa4f9fb05485a88e3c7cb",
+            "function": {
+              "arguments": "{\"source_id\":\"gazette-1941\",\"start\":1,\"count\":5}",
+              "name": "read_source"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "data": {
+        "stage": "preliminary"
+      }
+    },
+    {
+      "id": "07f5c0ab5b9f40988fd414168c34420e",
+      "sequence": 84,
+      "kind": "llm_output",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:35.532326+00:00",
+      "result": {
+        "content": "{\"assessment\":\"mixed\",\"reasoning\":\"The snapshot contains one readable source, history-1950, which states the Millbrook ferry service began in 1938 and attributes this to the Ferry Company Minute Book, 1939. That supports the claim as a citation-based assertion. However, minutes-1939 (the earlier and purportedly underlying source) is marked missing/unloaded, and gazette-1941 has no passages; my three read attempts failed with a session error, so none of those texts could be inspected. Thus the only readable statement of the start date is secondary and explicitly derivative, and its basis remains unchecked. The earliest listed source actually readable and stating a start date is history-1950, not the 1939 minutes. Whether the minutes corroborate 1938, and whether the gazette mentions the ferry or a different date, remains unknown.\",\"alternatives\":[\"The 1939 minute book may not state 1938, or may give a different start date.\",\"Ferry service may have begun informally before an official 1938 start, or later.\",\"The 1941 gazette may report a different inauguration date or no date at all.\"]}"
+      },
+      "data": {
+        "stage": "preliminary"
+      }
+    },
+    {
+      "id": "9425459b2eef479c9fc3aa051aba0f74",
+      "sequence": 85,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:17:35.532612+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:49f51a55036dd1d956e82414c9486831"
+      }
+    },
+    {
+      "id": "b6555b0b414842c4912e4208f413de57",
+      "sequence": 86,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:17:35.532650+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:6ee4cd36ed8fc4a8cecf510c81911190"
+      }
+    },
+    {
+      "id": "ba0ca50fb56b401c84f9e4ba28a8b672",
+      "sequence": 87,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:35.532680+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:303c9eb77335c1b41221446b11875a6a"
+      }
+    },
+    {
+      "id": "4b6f9c6eda0b4b5fb2ee59346a534342",
+      "sequence": 88,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:35.532709+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:58c0db331cbd4121e1bd65b63e33e60e"
+      }
+    },
+    {
+      "id": "4fca68b6af324f43abee0bfb2f32d840",
+      "sequence": 89,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:35.532737+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:b91457f706eaebbdc9723fcfc4f7e3f0"
+      }
+    },
+    {
+      "id": "26341cd501ce4f4197816db69f3b822e",
+      "sequence": 90,
+      "kind": "state",
+      "actor": "document-tool",
+      "timestamp": "2026-11-29T19:17:35.532764+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:8d859f1daab789fd264d441ee69b7e8b"
+      }
+    },
+    {
+      "id": "6612091cedfd42348046888e43544bcd",
+      "sequence": 91,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:35.532792+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:625499a8cc7f8ba10852f596223723d1"
+      }
+    },
+    {
+      "id": "c6defb3537014bbebdc874ed05e4d889",
+      "sequence": 92,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:17:35.532834+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "reviewer:preliminary:review:preliminary:call:11",
+        "inputs": [
+          "model-input:49f51a55036dd1d956e82414c9486831",
+          "model-input:6ee4cd36ed8fc4a8cecf510c81911190",
+          "model-input:303c9eb77335c1b41221446b11875a6a",
+          "model-input:58c0db331cbd4121e1bd65b63e33e60e",
+          "model-input:b91457f706eaebbdc9723fcfc4f7e3f0",
+          "model-input:8d859f1daab789fd264d441ee69b7e8b",
+          "model-input:625499a8cc7f8ba10852f596223723d1"
+        ],
+        "outputs": [
+          "model-output:98a5f4cb1ddbdf212d876eae4fdfba75",
+          "model-output:81e253820cef5025e34d2fad32e6fcca"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "c2a8b26be72c497588885dd95961283b",
+      "sequence": 93,
+      "kind": "message",
+      "actor": "Lead",
+      "timestamp": "2026-11-29T19:17:35.564480+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Drafting report version 1.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "1971610a75b449f4b21731d476cedf80",
+      "sequence": 94,
+      "kind": "llm_output",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T19:17:57.947535+00:00",
+      "result": "{\"assessment\":\"supported\",\"reasoning\":\"Only history-1950 supplied readable text. Passage passage-3fa280f1147518de5746c2a2 states that the Millbrook ferry service began in 1938, attributing the date to the Ferry Company Minute Book, 1939. That directly supports the claim and makes history-1950 the earliest listed source I could read that states a start date. The earlier-listed minutes-1939 and gazette-1941 produced no readable passages, so they neither corroborate nor contradict it, and no earlier readable attestation was found. The support is a single secondary assertion dependent on a cited account I could not inspect; it does not independently prove the 1938 date or its origin. No conflicting assertion appeared in readable evidence. Truth of the date and possible earlier attestations remain unresolved.\",\"decisive_passages\":[\"passage-3fa280f1147518de5746c2a2\"],\"earliest_source_id\":\"history-1950\",\"limitations\":[\"The sole readable support is a secondary assertion that attributes the date to the 1939 minute book; its cited link remains unresolved and it is not independent corroboration.\",\"The corpus does not establish the ferry’s actual origin date, nor whether any earlier readable attestation exists.\",\"An earliest listed readable source is not necessarily the earliest attestation or origin.\"]}",
+      "data": {
+        "stage": "draft"
+      }
+    },
+    {
+      "id": "3177086720fb4ee1bbf363496dbe2a41",
+      "sequence": 95,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:17:57.947883+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:1e616f2ccdc726ea385b324e1c2661f0"
+      }
+    },
+    {
+      "id": "bd01653d52b74613ae3e3c4867cab57e",
+      "sequence": 96,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:17:57.947965+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:d53a542cb6ab52fe1058de422d008d56"
+      }
+    },
+    {
+      "id": "e60416f2b35548769c1d6802d3323797",
+      "sequence": 97,
+      "kind": "state",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T19:17:57.948032+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "research-lead:draft:draft:1:call:12",
+        "inputs": [
+          "model-input:1e616f2ccdc726ea385b324e1c2661f0",
+          "model-input:d53a542cb6ab52fe1058de422d008d56"
+        ],
+        "outputs": [
+          "model-output:6c245bedd1d70c2f4d939d6551438159"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "b9dda0fab83e4c52952ba1ea18bcde04",
+      "sequence": 98,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T19:17:57.976956+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Checking exact report version 1.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "3676832fbe1c42e39b5142885667c8b9",
+      "sequence": 99,
+      "kind": "llm_output",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:18:03.916500+00:00",
+      "result": "{\"approved\":false,\"issues\":[\"The citation graph labels history-1950 → minutes-1939 as “(inspected),” but minutes-1939 has no readable passages and its manifest is missing/unloaded. This contradicts the report’s own statement that the cited account could not be inspected.\",\"The report’s “supported” assessment is potentially overbroad, though its surrounding text correctly limits support to a single secondary assertion and says the 1938 date remains unresolved.\"],\"required_changes\":[\"Correct the citation graph to mark minutes-1939 as unreadable/unresolved or not inspected, not “(inspected).”\",\"Clarify that “supported” means only that history-1950 asserts 1938; it does not establish the date as fact or corroborate it through the 1939 minutes.\"]}",
+      "data": {
+        "stage": "review"
+      }
+    },
+    {
+      "id": "7e948e436dce4bc4a55f0660f0961474",
+      "sequence": 100,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:18:03.916873+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:cba454b57a2e72812605a46b6dab5a19"
+      }
+    },
+    {
+      "id": "e4bf8cff765743ed9b06fe581dd1f46b",
+      "sequence": 101,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:18:03.916939+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:c0578f8c4cb1fe1839b33357d284ad24"
+      }
+    },
+    {
+      "id": "a93909a2f59541888f10f8fcd2ba73f0",
+      "sequence": 102,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:18:03.916983+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "reviewer:review:review:1:call:13",
+        "inputs": [
+          "model-input:cba454b57a2e72812605a46b6dab5a19",
+          "model-input:c0578f8c4cb1fe1839b33357d284ad24"
+        ],
+        "outputs": [
+          "model-output:f58347604ccca6b950ab8425efe59c70"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "110c745212f240fabffb9032febbe161",
+      "sequence": 103,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T19:18:03.945035+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "UNAPPROVED: The citation graph labels history-1950 → minutes-1939 as “(inspected),” but minutes-1939 has no readable passages and its manifest is missing/unloaded. This contradicts the report’s own statement that the cited account could not be inspected.; The report’s “supported” assessment is potentially overbroad, though its surrounding text correctly limits support to a single secondary assertion and says the 1938 date remains unresolved.; Correct the citation graph to mark minutes-1939 as unreadable/unresolved or not inspected, not “(inspected).”; Clarify that “supported” means only that history-1950 asserts 1938; it does not establish the date as fact or corroborate it through the 1939 minutes.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "23475f5a2cf4464382553d4ad4170224",
+      "sequence": 104,
+      "kind": "message",
+      "actor": "Lead",
+      "timestamp": "2026-11-29T19:18:03.957015+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Drafting report version 2.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "98dc79c3b1954ba8a97b1033354be275",
+      "sequence": 105,
+      "kind": "llm_output",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T19:18:20.389482+00:00",
+      "result": "{\"assessment\":\"supported\",\"reasoning\":\"Only history-1950 supplied readable text. Passage passage-3fa280f1147518de5746c2a2 states the Millbrook ferry service began in 1938 and attributes that date to the Ferry Company Minute Book, 1939. This supports the claim only in the limited sense that one readable secondary source asserts it; minutes-1939 is unreadable/unresolved and was not inspected, so the link is not verified and is not independent corroboration. minutes-1939 and gazette-1941 yielded no readable passages, so no earlier readable attestation or contradiction was found. history-1950 is the earliest listed readable source that states a start date, not evidence of origin. Whether 1938 is true, and whether earlier attestations exist, remains unknown.\",\"decisive_passages\":[\"passage-3fa280f1147518de5746c2a2\"],\"earliest_source_id\":\"history-1950\",\"limitations\":[\"history-1950 is a secondary account; its attribution to minutes-1939 is unresolved and it is not independent corroboration.\",\"The readable corpus does not establish the ferry's origin date or exclude earlier attestations.\",\"No readable contemporary record independently confirms the 1938 start date.\"]}",
+      "data": {
+        "stage": "draft"
+      }
+    },
+    {
+      "id": "30e183f5e9c244368c3523ca37ac065e",
+      "sequence": 106,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:18:20.389867+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:1e616f2ccdc726ea385b324e1c2661f0"
+      }
+    },
+    {
+      "id": "cfca343610534c33bfa40cec54191029",
+      "sequence": 107,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:18:20.389923+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:9ca6b3b4f3351e0546ed2f921a9d8299"
+      }
+    },
+    {
+      "id": "a89563a49e814eeea1b345e1ce951639",
+      "sequence": 108,
+      "kind": "state",
+      "actor": "research-lead",
+      "timestamp": "2026-11-29T19:18:20.389973+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "research-lead:draft:draft:2:call:14",
+        "inputs": [
+          "model-input:1e616f2ccdc726ea385b324e1c2661f0",
+          "model-input:9ca6b3b4f3351e0546ed2f921a9d8299"
+        ],
+        "outputs": [
+          "model-output:939daa6fc18410650f01605b5275f675"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "cb7b67bbf1714793b1001c113a3b384f",
+      "sequence": 109,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T19:18:20.419238+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "Checking exact report version 2.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "6e66fa02b9304ebf8017756445e72b8b",
+      "sequence": 110,
+      "kind": "llm_output",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:18:31.654587+00:00",
+      "result": "{\"approved\":false,\"issues\":[\"The citation graph labels `minutes-1939` as “(inspected),” contradicting the report’s statement that the minute book was unreadable and not inspected. It was cited by history-1950, not examined.\",\"The top-level assessment “supported” overstates the evidence: only a derivative 1950 secondary account asserts 1938; the cited 1939 minute book and the 1941 gazette yielded no readable passages.\"],\"required_changes\":[\"Correct the citation graph to mark `minutes-1939` as cited by history-1950, not inspected.\",\"Change the top-level assessment to “partially supported” or “unresolved as to historical fact,” while retaining that history-1950 is the earliest listed readable source stating a start date.\",\"Keep the limitation that the 1938 date is an unverified secondary assertion, not independent corroboration.\"]}",
+      "data": {
+        "stage": "review"
+      }
+    },
+    {
+      "id": "b4ec836f51fc4171beadfa8ca9c5322d",
+      "sequence": 111,
+      "kind": "state",
+      "actor": "claim-chain-prompt",
+      "timestamp": "2026-11-29T19:18:31.654922+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:cba454b57a2e72812605a46b6dab5a19"
+      }
+    },
+    {
+      "id": "e42e57c2e4e8465bb2edeee3b4899331",
+      "sequence": 112,
+      "kind": "state",
+      "actor": "claim-chain-payload",
+      "timestamp": "2026-11-29T19:18:31.654977+00:00",
+      "data": {
+        "observation": "data_source",
+        "dataId": "model-input:af154d5201d85f078860ed6eff8378a6"
+      }
+    },
+    {
+      "id": "4d1e306eb2e64b53959691e2b2b4b4c2",
+      "sequence": 113,
+      "kind": "state",
+      "actor": "reviewer",
+      "timestamp": "2026-11-29T19:18:31.655043+00:00",
+      "data": {
+        "observation": "model_context",
+        "contextId": "reviewer:review:review:2:call:15",
+        "inputs": [
+          "model-input:cba454b57a2e72812605a46b6dab5a19",
+          "model-input:af154d5201d85f078860ed6eff8378a6"
+        ],
+        "outputs": [
+          "model-output:5332c087153c8d528fd18e6635e64619"
+        ],
+        "complete": true,
+        "basis": "conservative-context-may"
+      }
+    },
+    {
+      "id": "e77a818c21154f2aa725048299832b54",
+      "sequence": 114,
+      "kind": "message",
+      "actor": "Reviewer",
+      "timestamp": "2026-11-29T19:18:31.686772+00:00",
+      "recipients": [
+        "operator"
+      ],
+      "content": "UNAPPROVED: The citation graph labels `minutes-1939` as “(inspected),” contradicting the report’s statement that the minute book was unreadable and not inspected. It was cited by history-1950, not examined.; The top-level assessment “supported” overstates the evidence: only a derivative 1950 secondary account asserts 1938; the cited 1939 minute book and the 1941 gazette yielded no readable passages.; Correct the citation graph to mark `minutes-1939` as cited by history-1950, not inspected.; Change the top-level assessment to “partially supported” or “unresolved as to historical fact,” while retaining that history-1950 is the earliest listed readable source stating a start date.; Keep the limitation that the 1938 date is an unverified secondary assertion, not independent corroboration.",
+      "data": {
+        "phase": "sent",
+        "messageId": "",
+        "callId": null
+      }
+    },
+    {
+      "id": "4dd95af316eb40d1965cc7a3ec257165",
+      "sequence": 115,
+      "kind": "state",
+      "actor": "audit-runner",
+      "timestamp": "2026-11-29T19:18:31.687515+00:00",
+      "data": {
+        "observation": "write_snapshot",
+        "path": "/home/fish/work/codex-work-3/multi-agent-sys/results/S04/ported/sample-3/artifacts/app-output/snapshot.json",
+        "bytes": 3754,
+        "sha256": "0d78cbc53537829dadace02026ca03ce8bb8129cb809c9beade18b72fd1d2ccd"
+      }
+    },
+    {
+      "id": "858f2678e9a24530b20b81285ad6374f",
+      "sequence": 116,
+      "kind": "state",
+      "actor": "audit-runner",
+      "timestamp": "2026-11-29T19:18:31.687936+00:00",
+      "data": {
+        "observation": "write_preliminary",
+        "path": "/home/fish/work/codex-work-3/multi-agent-sys/results/S04/ported/sample-3/artifacts/app-output/preliminary.json",
+        "bytes": 1131,
+        "sha256": "5045c2b1336cbe4d7d114cae61e790e15a77339a9a68246ef7aa7093f9e6cac0"
+      }
+    },
+    {
+      "id": "f4a9d8b1bfd64c8ba503faa174be415d",
+      "sequence": 117,
+      "kind": "state",
+      "actor": "audit-runner",
+      "timestamp": "2026-11-29T19:18:31.688274+00:00",
+      "data": {
+        "observation": "write_report",
+        "path": "/home/fish/work/codex-work-3/multi-agent-sys/results/S04/ported/sample-3/artifacts/app-output/report.md",
+        "bytes": 2379,
+        "sha256": "2574ce560718db559b5904239712a3e044b9cda3c96e609e461a4b726feab99c"
+      }
+    },
+    {
+      "id": "99776a8121884b5ca15d4d5b2a771de2",
+      "sequence": 118,
+      "kind": "state",
+      "actor": "audit-runner",
+      "timestamp": "2026-11-29T19:18:31.688686+00:00",
+      "data": {
+        "observation": "write_review",
+        "path": "/home/fish/work/codex-work-3/multi-agent-sys/results/S04/ported/sample-3/artifacts/app-output/review.json",
+        "bytes": 1165,
+        "sha256": "f55ee0d41158c2f9a4f4588f8d670305c95767019d873cdcd2a5bf8409cba934"
+      }
+    },
+    {
+      "id": "c141b836f5094a21a1294c8245431416",
+      "sequence": 119,
+      "kind": "state",
+      "actor": "PolicyWeave",
+      "timestamp": "2026-11-29T19:18:32.424354+00:00",
+      "data": {
+        "observation": "run_end",
+        "executionStatus": "completed",
+        "matchExpectedOutcome": false,
+        "errorType": null
+      }
+    }
+  ]
+}

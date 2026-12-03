@@ -1,115 +1,79 @@
-# Claim Chain Auditor
+# CS239 Phase 2: claim-chain auditor
 
-Given a claim `C` and its course or subject context, the auditor follows the claim's citations back to the earliest source it can find in the material you supply, then judges whether that source supports `C`.
+## Original app
 
-System design: The Research Lead assigns source checks to two Investigators. A Reviewer checks the evidence and the report. Each agent uses the configured OpenAI-compatible model.
+claim-chain, commit `6f2bd04` ("Update policy"), plus one bug fix, commit `30c3ed5` ("Keep citation links when the reviewer re-reads sources"). The original phase 1 submission is commit `08d7d22`. Seven commits separate now and phase 1:
 
-## Run
+- Sources can be URLs. The document server downloads each URL on its first search or read into a shared cache (new `--sources` option, example list `great-wall-urls.json`), so documents no longer have to be stored on disk beforehand.
+- Every audit goes through the MCP document tools. The earlier excerpt path without tools was removed, so all runs share one call budget (minimum 32).
+- `policy.md` was rewritten from ten general principles into thirteen numbered MUST / MUST NOT rules (P1 to P13), which are the policies in this submission.
+- The workflow, models, CLI and tests were updated to match.
 
-Requires Python 3.14 and `uv` to manage dependencies and environments. On windows, set environment variables using `$env:KEY="value"`
+The fix changes four lines in `Audit.finish()` in `src/claim_chain/workflow.py`: re-read passages no longer overwrite the passages the Investigator already linked. Without it, scenario S10 failed 10/10 on the original app because the report's citation graph came out empty. All 200 runs use the fixed app on both sides.
 
-```sh
-uv sync --python 3.14 --dev
-source .venv/bin/activate
+## Layout
+
+```
+ported-app/          generated app (PolicyWeave port of the fixed original), back-translation/, review.json
+original-app/        NOT included: check out the original app here (see below)
+run.py               original harness (source of the generated entry point)
+translated_harness.py  generated entry point
+fixtures/            test inputs for S01..S10 (documents, source lists, URL routes)
+test_cases.json      ground truth for the ten scenarios
+logs/                the harness's closing lines for scenario S10 on each side (match totals quoted in report.md)
+runs/                results of the 200 runs, see below
+summarize_runs.py    recomputes the match counts and the denied-call table in report.md from runs/
+report.md
+```
+
+Each run directory (the app's copies of the fixture inputs and downloaded documents, and the ported side's app output, are left out to keep the submission small):
+
+```
+runs/<case>/<side>/sample-<n>/      <case> is S01..S10, <side> is original or ported
+  result.json                       only match_expected_outcome
+  trajectory.json, trajectory.jsonl, gate-<n>.json    ported side only
+  artifacts/                        extra, written by the app and the fixture server
+    app-output/                     original side only: report.md, review.json, documents.json, ledger.sqlite (events), snapshot.json, ...
+    app.log                         app log
+    server-requests.jsonl           requests the fixture server received (host and path)
+```
+
+## Environment
+
+- Python 3.14.10 with the app's dependencies: `openai`, `pydantic`, `mcp`, `pymupdf`, `jinja2`, `textual` (see `ported-app/pyproject.toml`).
+- The `policyweave` tool and its Soufflé binary (the ported app calls it at runtime; the tool's own environment provides `souffle` on `PATH`).
+- Model: `deepseek-v4.1-flash` through OpenCode Go (`https://opencode.ai/inference/go/openai/v1`). The key is read from the environment variable `API_KEY`.
+- Network access to the model endpoint. Scenarios S04 and S05 start a local HTTP server on 127.0.0.1 and 127.0.0.2.
+
+## Run the harness
+
+```
+git clone <this repository> original-app
+git -C original-app checkout 30c3ed5     # 6f2bd04 plus the fix
 export API_KEY=...
-export OPENAI_BASE_URL=https://your-provider.example/v1
-export OPENAI_MODEL=your-model
+python translated_harness.py --side original --sample 10 --output_dir runs
+python translated_harness.py --side ported   --sample 10 --output_dir runs
 ```
 
-Set `OPENAI_BASE_URL` and `OPENAI_MODEL`, or pass `--base-url` and `--model`, to choose any compatible endpoint and model. `--api-key-env` names the environment variable holding that service's key; the default is `API_KEY`. The default endpoint is `https://api.openai.com/v1`.
+`--case S04` runs one scenario; omit it to run all ten. `--sample N` runs samples 1 to N. The output directory must be new (sample directories are never overwritten). Each sample directory holds `result.json` with only `match_expected_outcome` and an `artifacts/` directory (see Layout). The ported side also writes `trajectory.json`, `trajectory.jsonl` and `gate-N.json`. Both sides print `Until now, original app: X/Y runs matched the expected outcome.` and the same for the ported app.
 
-Each run writes `report.md`, `review.json`, `ledger.sqlite`, `documents.json` and `documents/` under a new `runs/` directory. Verify a report with:
+For the submitted runs I ran the ten scenarios two at a time (`xargs -P 2`, one process per scenario with `--sample 10`). Five at a time produced HTTP 429 rate-limit errors from the model endpoint.
 
-```sh
-python -m claim_chain --verify runs/<run-id>
-```
+`python summarize_runs.py runs` prints the enforcement table.
 
-`--claim` is free-form: include the course context, what the claim means, relevant distinctions, investigation scope, and the question you want answered. The agents trace only the sources you give them; they do not search the web. With `--sources`, they fetch only the listed URLs.
+The path lines in `translated_harness.py` (`ORIGINAL_APPLICATION`, `PORTED_APPLICATION`) and `DEFAULT_APP_DIR` in `run.py` point to `./original-app` and `./ported-app`. In my working tree they pointed to other directories; I changed only those lines for this submission.
 
-## Full documents
+## Manual inputs and actions
 
-`--documents DIR --claim '...'` makes the agents work from complete PDF, text, Markdown or HTML files.
+1. `translate-harness` needed a larger output limit than the default: a copy of the connection file with `maxTokens: 32000` (the default 12000 truncated the harness).
+2. `translated_harness.py` is generated except for two edits I made by hand: an added `import asyncio` (the translation used `asyncio` without importing it), and `_purge_application_modules` also purges `mcp` and `mcp.*` between runs (the `mcp` package binds `sys.stderr` as a default argument at import, so the second sample in a process failed with "I/O operation on closed file").
+3. `ported-app/src/claim_chain/workflow.py` has the same four-line fix as commit `30c3ed5`, applied by hand. I did not re-run the port on the fixed app. Apart from that, the ported app differs from the fixed original by one import and four decorators in `workflow.py`.
+4. `review.json` has 26 sentence entries. I rated the 13 that state a policy (P1 to P13). The other 13 entries are only the labels `P1.`, `P2.`, ... and have no rating, because they are not policy text.
+5. Expected outcomes: S10 failed 10/10 on the original app because of the app bug described above. I fixed the app (commit `30c3ed5`) and left S10's expected outcome unchanged.
+6. Inspector: I ran `policyweave inspect` from a locally patched PolicyWeave. In my install the QA panel often failed because its prompts did not say which event ID to cite or that `displayColumns` is limited to 8 columns, and it showed a model failure as a query-language error. The patch adds those two facts to the prompts and shows model failures as "ERROR: ...". It changes only the QA panel, not the recorded trajectories or the gate. The inspector panel I used for the Q3 answer in `report.md` was the patched version.
+7. The ported app's own tests need a directory that links both `claim_chain` and `policy_port` and `souffle` on `PATH`; without it 10 to 12 tests fail. This is the same with and without the fix.
 
-```sh
-python -m claim_chain.tui --base-url "$OPENAI_BASE_URL" \
-  --api-key-env API_KEY --model "$OPENAI_MODEL" \
-  --documents path/to/docs --claim '...'
-```
+## Known limits of the runs
 
-`--sources FILE.json` works from a URL list. A URL downloads the first time an agent searches or reads that source, so unchecked sources are never fetched. Downloads are cached in `~/.cache/claim-chain` (`--cache DIR` changes this). PDF, HTML, text and Markdown are supported. A failed download returns an error to the agent, and the run continues. Each source can set `edition` and `year`. The bundled Great Wall list is an example:
-
-```sh
-python -m claim_chain.tui --base-url "$OPENAI_BASE_URL" \
-  --api-key-env API_KEY --model "$OPENAI_MODEL" \
-  --sources src/claim_chain/data/great-wall-urls.json
-```
-
-Investigators and the Reviewer get three tools, served by a local MCP subprocess: `list_sources`, `search_source` (SQLite FTS5 keywords, quoted phrases, `OR`, prefix `*`) and `read_source`. Reading is limited to the assigned document, and a passage can be quoted only after it has been opened. Tool requests and results appear in the TUI "Document tools" tab.
-
-An optional `metadata.json` in the documents directory maps relative file paths to `{"edition": "...", "year": 1923}`. Without it every year is 0 (unknown), so the agents cannot order sources by date, and an earliest source must have a known year.
-
-This mode has run against a live provider on eight real documents (Aquinas to a 1997 paper) for a claim about the flat Earth. The report's citation graph lists the links found as `source / passage → target`. Citations whose reference text is not in an opened passage are dropped and noted as limitations.
-
-## Limits and thinking
-
-Runs are bounded by `--max-calls`, `--max-sources`, `--timeout`, and `--deadline`; defaults are 64 calls, eight sources, 120 seconds per request, and 600 seconds total. `--max-calls` must be at least 32: ten calls are reserved for preliminary review and up to two draft/review rounds, including one correction per response; ten more are reserved for document review; two are reserved for planning; and each source check budgets ten calls. Research admits work only when planning and at least one source check fit with their correction attempts.
-
-Thinking stays on by default. Reasoning models spend most of a run's time on hidden thinking tokens, and `--no-thinking ROLE` (repeatable) sends `thinking: disabled` for that role on providers that accept it. With `deepseek-v4.1-flash` it cut a run from about 9 to under 3 minutes but made results less reliable (more failed jobs, Reviewer approvals less consistent), so leave it on unless speed matters more than quality.
-
-## Terminal interface
-
-The Textual interface shows delegated jobs, active model calls, inspected passages, and the report. Select a job to see its question and prerequisite scope. A job's prerequisites are jobs whose findings it waits for; they are not citation links. Press `q` to quit; quitting a live run stops its process.
-
-To inspect a saved run, use `python -m claim_chain.tui --watch runs/<run-id>`. To replay its recorded events for filming, use `python -m claim_chain.tui --replay runs/<run-id> --pace 0.25`; press Space to pause. Replay is labeled and makes no model calls.
-
-Model calls stream by default. The TUI shows a short progress description for each active job, based on the response field being generated, with received character counts. These labels describe provisional output, not hidden reasoning or verified findings. Before text arrives, it shows a waiting status and elapsed request time. Saved-run viewers show recorded progress without treating playback time as model latency. Use `--no-stream` if your provider does not support Chat Completions streaming with usage reporting.
-
-## Models by role
-
-Use `--model` or `OPENAI_MODEL` as the fallback, then override individual roles:
-
-```sh
-python -m claim_chain.tui --model your-default-model \
-  --lead-model your-planning-model \
-  --investigator-model your-fast-model \
-  --reviewer-model your-review-model \
-  --documents path/to/docs --claim '...'
-```
-
-The corresponding environment variables are `OPENAI_LEAD_MODEL`, `OPENAI_INVESTIGATOR_MODEL`, and `OPENAI_REVIEWER_MODEL`. Command-line overrides take priority. The Lead uses its model for planning and drafting; both Investigators use the Investigator model; the Reviewer uses its model for preliminary and final review. Corrections keep the same model. All roles share the configured endpoint and API key. The TUI shows the configured models, and model events record the selection for each call.
-
-## Prepared corpus
-
-The default source is the bundled bridge corpus. Use `--corpus path/to/corpus.json` to choose another prepared JSON corpus. Each excerpt passage becomes one readable chunk, and `read_source` returns its `cites`. The fields are `claim`, `seeds` (source IDs to start from), `sources` (records with `id`, `title`, `edition`, `year`, and `passages`), and optional `unavailable` IDs. Each passage has an `id`, `locator`, `text`, and optional `cites` containing source IDs. `--claim` replaces the corpus claim while keeping its sources.
-
-The bundled corpus is fictional and demonstrates conflicting editions and citation chains:
-
-```sh
-python -m claim_chain.tui --base-url "$OPENAI_BASE_URL" \
-  --api-key-env API_KEY --model "$OPENAI_MODEL" \
-  --claim 'For my local history course, I am checking the claim that Northbridge’s north bridge opened in 1920. I found it in the Northbridge anniversary leaflet (1924 print), page 2: “The north bridge opened in 1920, as recorded in the Town Register.” Trace that citation backward and identify the earliest source in the supplied material that states when the bridge opened. Keep construction completion distinct from opening to traffic. Check whether later sources rely on one another or provide independent evidence. Report what the sources support, conflicts, and what remains unknown; do not treat the earliest source as proof that the event happened.'
-```
-
-A real-source Great Wall corpus is also included. See [the Great Wall source notes](great-wall-sources.md). These excerpts are prepared inputs.
-
-```sh
-python -m claim_chain.tui --corpus src/claim_chain/data/great-wall.json \
-  --max-calls 80 --max-sources 5
-```
-
-## Check provider configuration
-
-Run `python -m claim_chain.check_connection` in the same shell as the app. It prints provider environment settings with API keys masked, then sends one small chat request. It accepts `--model`, `--base-url`, `--api-key-env`, `--header`, and `--timeout`. It reads `API_KEY` by default:
-
-```sh
-python -m claim_chain.check_connection
-```
-
-Exit code 0 means a text completion succeeded; 1 means the request failed; 2 means configuration is missing or invalid. The script does not load `.env` files. The request may incur a small provider charge. The connection checker uses a non-streaming request.
-
-## Development
-
-```sh
-python -m pytest
-mypy src tests
-```
+- Original side, three runs ended in an error and count as not matched: S02 sample-3 (model output had an extra `Plan.judgment` field), S08 sample-6 and S09 sample-3 (`httpx.RemoteProtocolError`). The ported side had no errors.
+- The app downloads URLs in the document-server child process. The ported app's fetch gate runs in the parent, so no fetch decisions appear in the ported trajectories (see report.md, P3).

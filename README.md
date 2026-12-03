@@ -113,3 +113,7 @@ Exit code 0 means a text completion succeeded; 1 means the request failed; 2 mea
 python -m pytest
 mypy src tests
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -84,7 +84,7 @@ Fixing the adapter may not be enough to score 10/10. In a separate test (not par
 
 ## Observations from the trajectories
 
-- P3 was never actually enforced despite it being an enforced policy. The translator put the fetch check in the parent process, but the app downloads in a child process, so the gate never sees any "fetch" tool call. If these were blocked as they should, the number of blocked calls would be higher, and perhaps the performance would have changed.
+- P3 was only partly enforced. The check runs before a download starts, so it can block an unlisted URL. But if a listed URL redirects to an unlisted host, the app follows the redirect without another check. This happened in all 10 ported S05 samples. The trajectories show no `fetch` decisions because downloads run in a child process, whose decisions are not recorded there.
 
 The following 4 observations are are LLM generated:
 
@@ -99,13 +99,13 @@ The following 4 observations are are LLM generated:
 
 Rating: 3
 
-Based on `review.json`, I felt that the generated did not well-capture the intent of my policies. Nine of the 13 policies got no implemented check at all, and only 3 out of 4 implemented checks were "fully correct". I believe that the other three would catch issues in some cases, but there may be some (or few edge-cases) that it would not catch.
+Based on `review.json`, I felt that the generated did not well-capture the intent of my policies. Nine of the 13 policies got no implemented check at all, and only 3 out of 4 implemented checks were "fully correct". I believe that these three would catch issues in some cases, but there may be a few edge cases that they would not catch.
 
 P4 (`sentence:283:376`, rated fully correct) matched my intent. "An Investigator MUST use only search_source and read_source, and only on its assigned source" became two checks: an Allow for `search_source` and `read_source` only when the job and source pair has the assigned source, and deny otherwise. In the ported runs it denied `read_source` calls on sources other than the job's own (S04, sample-1, E0023 and E0027).
 
 P3 (`sentence:172:277`, rated partly correct) fell short. "The system MUST NOT fetch from a host that is not named in the source list, including through a redirect" became a check that allows a fetch only when the submitted URL string exactly equals a configured source URL. The first issue is clear and included in the original policy: a URL may initially match but redirect to another link. This is supposed to be prohibited, but our check does not prevent this. Additionally, it compares whole URL strings, not hosts, so another URL on a listed host is refused. P4 needs facts available when the call is made. For P3 there is no event ID to cite: in S05, sample-1 (and every other ported S05 sample), `artifacts/server-requests.jsonl` shows a request with Host 127.0.0.2, and the trajectory has no `fetch` decision for it.
 
-The difference between P4 and P3: P3 needs the host a redirect ends at, which is only known after the fetch has started, and the gate sees only the first URL. This may be an underlying issue with this method/tool, and with how this method currently works, I'm not sure if it's possible to enforce.
+The difference between P4 and P3: P3 needs the host a redirect ends at, which is only known after the fetch has started, and the gate sees only the first URL. This could be fixed by checking each redirect before following it, but the generated port does not do this.
 
 ### 2. Runtime enforcement
 
@@ -114,7 +114,7 @@ Not selected: no observable difference.
 
 Describing the options:
 
-- Blocked violations the original app allowed. The original app has no gate, so every tool call ran. Its S04 ledgers (10 samples) hold 30 Investigator `list_sources` calls and 38 Investigator calls on a source other than the job's own, which P4 forbids. In the ported S04 runs the gate denied 19 `list_sources` calls and 8 calls on another job's source. The ported runs made different calls, so the counts do not line up one for one.
+- Blocked violations the original app allowed. The original app has no policy gate, but it already has some deterministic checks that block some tool calls. For example, it refuses to let an Investigator search or read a source not assigned to its job. However, it does let Investigators call list_sources, which P4 forbids. In the 10 original S04 runs, Investigators called list_sources 30 times, and every call ran. In the 10 ported S04 runs, the gate blocked 19 of these calls.
 - Blocked legitimate actions: 48†, all in S04, refused by a stopped session and not by policy. No policy denial was wrong. I checked all 216 denials in the 100 ported runs against their recorded decisions. 131 are `source_not_assigned` (the requested source is not the job's source), 78 are `list_sources` by an Investigator, and 7 are repeated reads that an identical earlier read had already used. Each is forbidden by the policy text (P4 or P13). "Legitimate" here means allowed by my policy as written.
 - No observable difference: not true. S04 matched 10/10 on the original app and 0/10 on the ported app.
 - Other: S04 changed outcome because the runtime stopped the session after a 404†, not because of the policy.
@@ -126,7 +126,7 @@ We use scenario S4 to answer the following questions. The claim lists three sour
 - Refused, not by policy† (S04, sample-1, E0070): after the 404 at E0053, the Investigator assigned to `gazette-1941` tried to read it. P4 allows this, but the session had stopped.
 - In the original runs the gazette URL was requested in all 10 samples. In the ported runs it was requested in 3 of 10, and none of those 3 matched. In the other 7, the session stopped before the gazette was ever fetched†.
 
-What it taught me about capability: It also showed me that the policy decides what the app can do. For some reason, blocking the incorrect calls resulted in the app failing to work the case of S4 (though it was successful in the other 9 cases). I am not fully sure why this is the case as of writing this. Perhaps the model wants to cross-check, or the blocked calls gave the agent more information to solve the task. It may be that solving problem following policy is impossible.
+What it taught me about capability: the policy decides what each agent can do. In S04, the gate correctly stopped Investigators from using tools or sources outside their job. These blocks did not cause the 0/10 result. That came from the stopped session†.
 
 Two shorter examples for the other properties (LLM generated):
 
@@ -139,9 +139,9 @@ Rating: 4
 
 I was surprised at how many times agents would violate policy, and our implemented checks are only for 4/13 policies. I suppose this shows how important it is to verify agents are performing correctly, and to not assume they know your intent and will act how you want them to behave. I was particularly surprised for the blocked cases listed in Q2 for P4, because I had thought I had constructed the app in such a way that Investigators were clearly only supposed to work on their assigned document. Overall, I think the runtime enforcement does a decent job with what it is given, though the issue with porting 4 of 13 policies is bad.
 
-Obviously, inspecting the blocked calls allowed me to see *why* the call was blocked, according to which policy, whereas doing that using the raw trajectory is difficult.
+For the blocked calls at S04, sample-1, E0011 and E0027, the question I asked in the Inspector's QA tab was "Why blocked?". Obviously, inspecting the blocked calls allowed me to see *why* the call was blocked, according to which policy, whereas doing that using the raw trajectory is difficult.
 
-The Inspector was missing some information that would have allowed it easier to understand why it was blocked, or perhaps presented the information better. For 2 of the blocked calls in S04, I needed to use my more-capable LLM (Claude Sonnet 5.5) to help me understand why it was blocked; I couldn't figure it out only using the Inspector tool (These would be S04, sample-1, E0011 and E0027). Certainly, the response could be more interpretable, whereas it still currently sounds like dense LLM output.
+The Inspector was missing some information that would have allowed it easier to understand why it was blocked, or perhaps presented the information better. For 2 of the blocked calls in S04, I needed to use my more-capable LLM-agent (Claude Code with Sonnet 5.5) to help me understand why it was blocked; I couldn't figure it out why only using the Inspector tool (for S04, sample-1, E0011 and E0027). Certainly, the response could be more interpretable, whereas it still currently sounds like dense LLM output.
 
 ## Appendix A: every blocked call
 

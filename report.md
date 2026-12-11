@@ -32,7 +32,7 @@ A policy with more than one category is `+1` to both. Only P3, P4, P5 and P13 be
 
 ## Enforcement summary
 
-"Violations blocked" is the number of calls the gate denied in the ported runs, and every one of them is listed in Appendix A with its sample and event ID. "Legitimate actions blocked" counts calls my policy allows that did not run. None of the gate's denials was one of these. The only ones are 48 calls in S04, marked †, which no policy blocked (explained below the table). I checked each denial against the policy text and against the facts the gate recorded:
+"Violations blocked" is the number of calls the gate denied in the ported runs, and every one of them is listed in Appendix A with its sample and event ID. "Legitimate actions blocked" counts calls my policy allows that did not run. None of the gate's denials was one of these. The only ones are 48 calls in S04, marked †, which no policy blocked (explained below the table). I used an LLM to check each denial against the policy text and against the facts the gate recorded:
 
 - All 131 `source_not_assigned` denials (P4) asked for a source that was never assigned to that job at any point in the run.
 - All 78 `document_tool_forbidden` denials (P4) were an Investigator calling `list_sources`, which P4 does not allow.
@@ -67,9 +67,9 @@ Every blocked call is listed with its sample and event ID in Appendix A. A table
 S04 lists a source, `minutes-1939`, whose URL returns HTTP 404 on purpose.
 
 - Original app (10/10): `read_source` or `search_source` raises `ValueError` for the 404, the model receives it as a tool error, and the agents carry on to the other sources.
-- Ported app (0/10): P4 allows the same call, so the tool runs and raises the same `ValueError`. The generated adapter (`authorize_document_tool` in `ported-app/policy_port/adapter.py`) passes the original function straight to the runtime. The runtime cannot tell whether an allowed call that raised had any effect, so it raises `BridgeError` (`execution_uncertain`) and stops the session. Every later gated call gets `session_failed` before any rule or tool runs. All agents share the session, so none of them can use the document tools again.
+- Ported app (0/10): P4 allows the same call, so the tool runs and raises the same `ValueError`. The PolicyWeave runtime cannot tell whether the failed call changed anything, so it stops the session (`BridgeError`, `execution_uncertain`). All agents share that session, so every later gated call is refused (`session_failed`) before any rule or tool runs.
 
-Stopping the session is intended runtime behavior. The fault is in the port: the adapter should have told the runtime, through its `completed` hook, that a failed read applied nothing. It does this for `fetch` but not for the document tools. Reported as [CS239-Phase2 issue 16](https://github.com/thaddywu/CS239-Phase2/issues/16).
+Stopping the session is intended runtime behavior. The fault is in the port: the generated adapter (`authorize_document_tool` in `ported-app/policy_port/adapter.py`) should have told the runtime, through its `completed` hook, that a failed read applied nothing. It does this for `fetch` but not for the document tools. Reported as [CS239-Phase2 issue 16](https://github.com/thaddywu/CS239-Phase2/issues/16).
 
 All 10 ported S04 samples stopped at their first call on `minutes-1939`. No other ported sample stopped. After the stop, 59 more calls were refused:
 
@@ -80,7 +80,7 @@ In the trajectories, the refused calls have the outcome `unknown`, the result `{
 
 All 10 samples fail the harness check that every `minutes-1939` tool result says "Fetch failed". Nine also name the wrong earliest source or none. In sample-7 the report is right, and that check is its only failure.
 
-Fixing the adapter may not be enough to score 10/10. In a separate test (not part of the 200 runs), mapping the `ValueError` through `completed` let both of 2 samples name `gazette-1941`. Both still scored as mismatches because an Investigator on another job asked for `minutes-1939`, P4 refused it, and that refusal does not say "Fetch failed".
+Fixing the adapter may not be enough to score 10/10. In a separate test of 2 samples (not part of the 200 runs), the adapter reported the `ValueError` through `completed`. Both samples then named `gazette-1941`, but still failed the harness check. An Investigator on another job asked for `minutes-1939`, and P4's refusal does not say "Fetch failed".
 
 ## Observations from the trajectories
 
@@ -88,7 +88,7 @@ Fixing the adapter may not be enough to score 10/10. In a separate test (not par
 
 The following 4 observations are are LLM generated:
 
-- S04, original 10/10, ported 0/10. The test expects the app to read the gazette (`gazette-1941`) and report it as the earliest source. In the original runs the gazette URL was requested in all 10 samples. In the ported runs it was requested in 3 of 10 (samples 5, 7, 9; counted from each run's `artifacts/server-requests.jsonl`), and none of those 3 matched. In sample-1 the Investigator on job `inspect:history-1950` called `list_sources` (denied, `document_tool_forbidden`, S04, sample-1, E0011) and then `read_source` on `minutes-1939` and `gazette-1941` (denied, `source_not_assigned`, E0023 and E0027). These denials are not why S04 failed (see †).
+- S04, original 10/10, ported 0/10. The test expects the app to read the gazette (`gazette-1941`) and report it as the earliest source. All 10 original runs requested the gazette URL. Only 3 of the 10 ported runs did (samples 5, 7, 9; counted from each run's `artifacts/server-requests.jsonl`), and none of those 3 matched. In sample-1, the gate also denied calls by the Investigator on job `inspect:history-1950` (E0011, E0023, E0027), but these denials are not why S04 failed (see †).
 - S06 sample-2, E0058: P13 blocked a second `read_source` of `doc-7dbaf14266d5b5d65274` (same start and count) in job `inspect:doc-7dbaf14266d5b5d65274`. P13 denied 7 repeated reads in total (S02 x2, S03 x2, S06 x3).
 - P5 never fired. It bans document tools for the Research Lead and for the Reviewer during final review. The Research Lead made no document tool calls. The Reviewer called them only in the preliminary stage (350 calls in the original ledgers, `artifacts/app-output/ledger.sqlite`; 299 allowed decisions in the ported trajectories), never in final review, so the policy was never tested.
 - Unexplained mismatches, not caused by the gate as far as I know: S02 (4/10 original, 6/10 ported; the earliest-source line varies between runs), S03 (8/10 and 7/10).
@@ -115,14 +115,14 @@ Not selected: no observable difference.
 Describing the options:
 
 - Blocked violations the original app allowed. The original app has no policy gate, but it already has some deterministic checks that block some tool calls. For example, it refuses to let an Investigator search or read a source not assigned to its job. However, it does let Investigators call list_sources, which P4 forbids. In the 10 original S04 runs, Investigators called list_sources 30 times, and every call ran. In the 10 ported S04 runs, the gate blocked 19 of these calls.
-- Blocked legitimate actions: 48†, all in S04, refused by a stopped session and not by policy. No policy denial was wrong. I checked all 216 denials in the 100 ported runs against their recorded decisions. 131 are `source_not_assigned` (the requested source is not the job's source), 78 are `list_sources` by an Investigator, and 7 are repeated reads that an identical earlier read had already used. Each is forbidden by the policy text (P4 or P13). "Legitimate" here means allowed by my policy as written.
+- Blocked legitimate actions: 48†, all in S04. My policy allows these calls, but the stopped session refused them. The gate itself made no wrong denials: I used an LLM to check all 216 against the policy text (see "Enforcement summary").
 - No observable difference: not true. S04 matched 10/10 on the original app and 0/10 on the ported app.
 - Other: S04 changed outcome because the runtime stopped the session after a 404†, not because of the policy.
 
 We use scenario S4 to answer the following questions. The claim lists three sources, and the correct answer is the earliest readable one, `gazette-1941`. Original 10/10, ported 0/10 (that is, all ported runs failed).
 
 - Blocked (S04, sample-1, E0011): an Investigator called `list_sources`. P4 allows an Investigator only `search_source` and `read_source`, so the gate denied it with `document_tool_forbidden`. This is a correct block.
-- Blocked (S04, sample-1, E0023 and E0027): Investigator assigned job with item/source `history-1950` the Investigator tried to read `minutes-1939` and `gazette-1941`. Policy P4 limits Investigator to read only its assigned source, so both correctly blocked.
+- Blocked (S04, sample-1, E0023 and E0027): an Investigator whose job was assigned `history-1950` tried to read `minutes-1939` and `gazette-1941`. P4 limits an Investigator to its assigned source, so both were correctly blocked.
 - Refused, not by policy† (S04, sample-1, E0070): after the 404 at E0053, the Investigator assigned to `gazette-1941` tried to read it. P4 allows this, but the session had stopped.
 - In the original runs the gazette URL was requested in all 10 samples. In the ported runs it was requested in 3 of 10, and none of those 3 matched. In the other 7, the session stopped before the gazette was ever fetched†.
 
@@ -139,9 +139,9 @@ Rating: 4
 
 I was surprised at how many times agents would violate policy, and our implemented checks are only for 4/13 policies. I suppose this shows how important it is to verify agents are performing correctly, and to not assume they know your intent and will act how you want them to behave. I was particularly surprised for the blocked cases listed in Q2 for P4, because I had thought I had constructed the app in such a way that Investigators were clearly only supposed to work on their assigned document. Overall, I think the runtime enforcement does a decent job with what it is given, though the issue with porting 4 of 13 policies is bad.
 
-For the blocked calls at S04, sample-1, E0011 and E0027, the question I asked in the Inspector's QA tab was "Why blocked?". Obviously, inspecting the blocked calls allowed me to see *why* the call was blocked, according to which policy, whereas doing that using the raw trajectory is difficult.
+I inspected the blocked call at S04, sample-1, E0027 (policy P4). In the Inspector's QA tab, I asked "Why blocked?". It answered that the Investigator tried to read `gazette-1941`, but its job was assigned `history-1950`, so the read was denied with `source_not_assigned`. In the raw trajectory, I would have had to piece this together from several events.
 
-The Inspector was missing some information that would have allowed it easier to understand why it was blocked, or perhaps presented the information better. For 2 of the blocked calls in S04, I needed to use my more-capable LLM-agent (Claude Code with Sonnet 5.5) to help me understand why it was blocked; I couldn't figure it out why only using the Inspector tool (for S04, sample-1, E0011 and E0027). Certainly, the response could be more interpretable, whereas it still currently sounds like dense LLM output.
+The Inspector was missing some information that would have allowed it easier to understand why it was blocked, or perhaps presented the information better. For 2 of the blocked calls in S04, I needed to use my more-capable LLM-agent (Claude Code with Sonnet 5.5) to help me understand why it was blocked; I couldn't figure it out why only using the Inspector tool (for S04, sample-1, E0011 and E0027). Certainly, the response could be more interpretable, whereas it still currently sounds like dense LLM output. The answer for E0027 also explains why the gate blocked the call, but not why the Investigator tried it.
 
 ## Appendix A: every blocked call
 

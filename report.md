@@ -126,7 +126,7 @@ We use scenario S4 to answer the following questions. The claim lists three sour
 - Refused, not by policy† (S04, sample-1, E0070): after the 404 at E0053, the Investigator assigned to `gazette-1941` tried to read it. P4 allows this, but the session had stopped.
 - In the original runs the gazette URL was requested in all 10 samples. In the ported runs it was requested in 3 of 10, and none of those 3 matched. In the other 7, the session stopped before the gazette was ever fetched†.
 
-What it taught me about capability: the policy decides what each agent can do. In S04, the gate correctly stopped Investigators from using tools or sources outside their job. These blocks did not cause the 0/10 result. That came from the stopped session†.
+What it taught me about capability: the policy decides what each agent can do. In S04, the gate correctly stopped Investigators from using tools or sources outside their job (P4; for example, sample-1, E0011 and E0027). These blocks did not cause the 0/10 result. That came from the stopped session†.
 
 Two shorter examples for the other properties (LLM generated):
 
